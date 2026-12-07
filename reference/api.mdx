@@ -1,0 +1,96 @@
+---
+title: "API reference"
+description: "Every public type and member of the Kargo In-App SDK on iOS and Android."
+icon: "book"
+---
+
+{/* TODO(SDK eng, Phase 3): replace this hand-written index with generated DocC (iOS) and Dokka (Android) reference, published with each release. */}
+
+This index lists the SDK's public surface for version 0.2.0. Anything not listed here is internal and may change without notice.
+
+## KargoAds
+
+The SDK entry point. A singleton on both platforms.
+
+| Member | iOS | Android |
+|---|---|---|
+| Initialize | `static func initialize(appInfo:privacy:endpoint:timeoutMillis:debugLogging:devLogging:diagnosticsUrl:)` | `fun initialize(context, appInfo, privacy, endpoint, timeoutMillis, debugLogging, devLogging, diagnosticsUrl)` |
+| Load an ad | `func loadAd(_ adUnit: AdUnit) async throws -> LoadedAd`, on `KargoAds.shared` | `suspend fun loadAd(adUnit: AdUnit): LoadedAd` |
+| SDK version | `static let sdkVersion: String` | `val VERSION: String` |
+| Default endpoint | `static let defaultEndpoint: URL` | `const val DEFAULT_ENDPOINT: String` |
+| Default log endpoint | `static let defaultLogEndpoint: URL` | — |
+| Flush diagnostics | — | `fun flushDiagnostics()` |
+
+`devLogging` is for Kargo's own debugging and has no effect in a shipped app.
+
+## AdUnit
+
+| Property | iOS | Android | Default |
+|---|---|---|---|
+| Slot ID | `slotID: String` | `slotId: String` | required |
+| Width | `width: Int` | `width: Int` | `320` |
+| Height | `height: Int` | `height: Int` | `480` |
+| Floor | `floor: Double?` | `floor: Double?` | `nil` / `null` |
+
+## AppInfo
+
+| Property | iOS | Android |
+|---|---|---|
+| Bundle | `bundle: String` | `bundle: String` |
+| Name | `name: String?` | `name: String?` |
+| Version | `version: String?` | `version: String?` |
+| Store URL | `storeURL: String?` | `storeUrl: String?` |
+
+## PrivacyConfig
+
+| Property | iOS | Android | Default |
+|---|---|---|---|
+| COPPA | `coppa: Bool` | `coppa: Boolean` | `false` |
+| GPP string | `gppString: String?` | `gppString: String?` | none |
+| GPP sections | `gppSectionIDs: [Int]?` | `gppSectionIds: List<Int>?` | none |
+
+## LoadedAd
+
+The result of a successful `loadAd`. Pass it to `KargoInterstitialAd`.
+
+| Member | iOS | Android |
+|---|---|---|
+| Ad identifier | `adIdentifier: String` | — |
+
+{/* TODO(SDK eng): on Android, LoadedAd is a public data class whose constructor vals (markup, price, width, height, billingUrl, creativeId, lossUrl, mediaType, creativeType) are all public; on iOS they are internal and only adIdentifier is public. Decide the public contract and align the platforms before documenting these fields. */}
+
+## KargoInterstitialAd
+
+| Member | iOS | Android |
+|---|---|---|
+| Create | `init(ad: LoadedAd)` | `constructor(context: Context, ad: LoadedAd)` |
+| Listener | `weak var listener: KargoInterstitialAdDelegate?` | `var listener: KargoAdListener?` |
+| Present | `func present(from: UIViewController)` | `fun show()`, `fun show(context: Context)` |
+| Dismiss | `func dismiss()` | `fun dismiss()` |
+| Release unshown | Release the object | `fun destroy()` |
+| Friendly obstruction | `func addFriendlyObstruction(_:purpose:reason:)` | `fun addFriendlyObstruction(view, purpose, reason)` |
+
+## Listener
+
+`KargoInterstitialAdDelegate` (iOS) and `KargoAdListener` (Android). Every method has a default empty implementation.
+
+| Method | Notes |
+|---|---|
+| `onAdRendered()` | Rendered and presented: the billable impression |
+| `onAdClicked(url:)` | After the click-through opened |
+| `onAdClosed()` | Off screen for good |
+| `onAdFailedToRender(reason:)` | The ad will not work |
+| `onAdDiagnostic(message:)` | **iOS only**, debug builds only |
+
+## FriendlyObstructionPurpose
+
+| iOS | Android |
+|---|---|
+| `.closeAd` | `CLOSE_AD` |
+| `.mediaControls` | `MEDIA_CONTROLS` |
+| `.notVisible` | `NOT_VISIBLE` |
+| `.other` | `OTHER` |
+
+## KargoAdsError and NoBidReason
+
+See [Errors](/testing/errors).

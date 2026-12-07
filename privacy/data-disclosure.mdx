@@ -1,0 +1,33 @@
+---
+title: "Data disclosure"
+description: "What the SDK collects, for your App Store privacy details and Google Play Data Safety form."
+icon: "file-shield"
+---
+
+{/* TODO(SDK eng + Legal, Q5): this page must be reviewed by Legal before publishing. Build the full App Store privacy table (every Apple data type: collected / linked / tracking / purpose) and the Play Data Safety answers from a signed-off data inventory, in the format Liftoff and Mintegral use. The rows below are only what docs/publisher-integration.md states; they are not a complete inventory. */}
+
+<Warning>
+Draft. This page has not been reviewed by Legal and is not a complete data inventory.
+</Warning>
+
+## What the SDK sends with an ad request
+
+| Data | When | Notes |
+|---|---|---|
+| Advertising identifier (IDFA / Android advertising ID) | Only with tracking permission (iOS), and never under COPPA or limit-ad-tracking | Used for advertising |
+| App information | Every request | The `AppInfo` you pass to `initialize` |
+| Device information | Every request | {/* TODO(SDK eng): list fields (make, model, OS version, user agent, IP via connection, …). */} |
+| Consent strings | When you provide them | GPP string and section IDs |
+| SKAdNetwork IDs (iOS) | Every request | The IDs declared in your `Info.plist` |
+
+## Diagnostics
+
+The SDK sends its warning, error, and per-ad outcome records to Kargo by default. See [Remote diagnostics](/testing/remote-diagnostics) for exactly what is sent and how to turn it off.
+
+On Android, declare this in your Play Data Safety form as app diagnostics: device model, OS version, crash-style traces of SDK failures, your app's package name, and IDs the SDK generates itself (a bid request ID and a random session ID). None of these is the advertising ID or tied to the user. If you cannot declare it, pass `diagnosticsUrl = null`.
+
+On iOS, the SDK does not ship a privacy manifest yet. Account for diagnostics in your App Store privacy details, or pass `diagnosticsUrl: nil`.
+
+## Permissions (Android)
+
+See [Platform setup](/integrate/platform-setup) for the permissions the SDK and its dependencies merge into your manifest.

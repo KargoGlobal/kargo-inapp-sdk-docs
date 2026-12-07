@@ -1,0 +1,67 @@
+---
+title: "Google Ad Manager"
+description: "Serve Kargo interstitials from your Google Ad Manager waterfall with the Kargo custom event adapter."
+icon: "google"
+---
+
+The Kargo adapter lets Google Ad Manager call Kargo when its waterfall reaches a Kargo custom event line. Interstitials are supported on iOS and Android.
+
+## How it works
+
+- The adapter starts the Kargo SDK when Google's SDK initializes, or on the first load, whichever comes first. **Do not call `KargoAds.initialize` yourself.**
+- When the waterfall reaches the Kargo line, the adapter loads a Kargo bid with your slot ID and floor.
+- A fill is reported to Google as a successful load as soon as Kargo wins, before the creative renders. A no-fill or any error is reported as a load failure, so the waterfall moves on.
+- When Google shows the ad, the adapter presents Kargo's interstitial and forwards impression, click, and close events to Google.
+
+## 1. Add the adapter
+
+{/* TODO(SDK eng, Q2): install lines. iOS SwiftPM product KargoAdsGAM (sdk-ios/gam); Android artifact com.kargo:kargo-ads-gam. Confirm distribution before publishing. */}
+
+| Platform | Package |
+|---|---|
+| iOS | `KargoAdsGAM` (Swift package) |
+| Android | `com.kargo:kargo-ads-gam` |
+
+## 2. Create the custom event in Ad Manager
+
+In your Ad Manager yield group or mediation setup, add a **custom event** for Kargo with these values:
+
+| Field | iOS | Android |
+|---|---|---|
+| Class name | `KargoCustomEvent` | `com.kargo.ads.gam.KargoCustomEvent` |
+| Parameter | JSON, below | JSON, below |
+
+{/* TODO(Ad Ops): step-by-step Ad Manager UI path with screenshots, verified against a live network. */}
+
+<Warning>
+Type the class name exactly. If it does not match, Google cannot find the adapter and the line never fills.
+</Warning>
+
+## 3. Set the parameter
+
+The Parameter field is a JSON object. The same JSON works on both platforms; keys a platform does not use are ignored.
+
+```json
+{
+  "slotId": "«your-slot-ID»",
+  "floor": 2.50,
+  "appStoreId": "«123456789»"
+}
+```
+
+| Key | Required | Notes |
+|---|---|---|
+| `slotId` | Yes | The Kargo slot ID for this placement. |
+| `floor` | Yes | A JSON number, the lowest CPM in USD. Use `0` for no floor. |
+| `appStoreId` | iOS only, recommended | Your numeric App Store ID, digits only. Neither the app nor Google can tell the adapter this, so set it here. It identifies your app to buyers. |
+
+A parameter with no `slotId`, no `floor`, or a `floor` that is not a number fails the load (the waterfall moves on). It never crashes. An `appStoreId` that is not all digits is ignored with a warning.
+
+## Privacy
+
+- **COPPA** follows Google's child-directed setting.
+- **GPP consent** is read from the IAB keys your consent tool stores on the device (`IABGPP_HDR_GppString`, `IABGPP_GppSID`). If you do not use a GPP-compliant consent tool, no consent string is sent.
+
+## Errors
+
+Failures are reported to Google on the nearest Google error code, with Kargo's no-bid reason attached in the error's details. With the SDK's [debug logging](/testing/debug-logging) on, the adapter's own log lines say which parameter was wrong.

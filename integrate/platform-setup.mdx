@@ -1,0 +1,69 @@
+---
+title: "Platform setup"
+description: "What your iOS or Android project needs beyond the dependency: tracking permission, attribution IDs, manifest permissions, and minified builds."
+icon: "sliders"
+---
+
+<Tabs>
+  <Tab title="iOS">
+    ## App Tracking Transparency
+
+    The SDK sends the advertising identifier (IDFA) only if your app has the user's tracking permission. **The SDK never shows the tracking prompt itself.** Whether and when to ask is your app's decision, and a library that prompts on its own is grounds for App Store rejection.
+
+    To ask for permission:
+
+    1. Add `NSUserTrackingUsageDescription` to your `Info.plist` with a message explaining the use.
+    2. Call `ATTrackingManager.requestTrackingAuthorization` at the point in your app where you want to ask.
+
+    ```xml Info.plist
+    <key>NSUserTrackingUsageDescription</key>
+    <string>«This identifier is used to show you more relevant ads.»</string>
+    ```
+
+    Without permission the SDK still requests ads, with no IDFA.
+
+    ## SKAdNetwork IDs
+
+    The SDK reports the ad network IDs declared in your `Info.plist` under `SKAdNetworkItems` to buyers. This only matters for **app-install campaigns**: if a buyer's network ID is missing from your `Info.plist`, Apple cannot attribute the install. Brand campaigns are not affected.
+
+    {/* TODO(SDK eng + Demand, Q6): publish the list of SKAdNetwork IDs Kargo recommends, as JSON and XML at a stable URL, like AppLovin and Mintegral do. Until then, leave this section without a list. */}
+
+    ## Privacy manifest
+
+    {/* TODO(SDK eng, Q5): KargoAds does not ship PrivacyInfo.xcprivacy yet. Update this section when it does. */}
+
+    The SDK does not ship a `PrivacyInfo.xcprivacy` privacy manifest yet. Account for its data collection in your App Store privacy details. See [Data disclosure](/privacy/data-disclosure).
+  </Tab>
+  <Tab title="Android">
+    ## Permissions
+
+    | Permission | Who declares it | Notes |
+    |---|---|---|
+    | `android.permission.INTERNET` | **Your app** | Required. The SDK does not add it, so a library never grants your app a permission it chose not to have. Without it no ad can load. |
+    | `ACCESS_NETWORK_STATE` | Merged in by Open Measurement | Declare it in your Play Data Safety answers like any ad SDK's. |
+    | `com.amazon.privacypass.ATTEST` | Merged in by Open Measurement | Declared `required="false"`, so your app still installs on devices without it. |
+    | `com.google.android.gms.permission.AD_ID` | Merged in by the advertising ID library | You must declare advertising ID use in the Play Console. |
+
+    The SDK declares its own fullscreen Activity. You add nothing else to your manifest.
+
+    ## Advertising ID
+
+    The SDK reads the advertising ID through Google Play services. If your app does not want it, remove the permission:
+
+    ```xml AndroidManifest.xml
+    <uses-permission
+        android:name="com.google.android.gms.permission.AD_ID"
+        tools:node="remove" />
+    ```
+
+    The SDK then sends no advertising ID. Ads still fill, with less targeting. On a device without Play services, the SDK sends no advertising ID and marks the request as limit-ad-tracking.
+
+    ## Minified builds (R8)
+
+    Nothing to add. The SDK ships its own keep rules in the AAR, including the rules Open Measurement needs. If a minified build fails with `Missing class com.google.common.util.concurrent.FutureCallback`, you are on an SDK version before those rules were added: update the SDK.
+
+    ## AndroidX
+
+    Set `android.useAndroidX=true` in `gradle.properties`. The build fails without it. A project still on the old support library has to migrate first.
+  </Tab>
+</Tabs>
