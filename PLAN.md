@@ -1,31 +1,29 @@
 # Kargo In-App SDK docs — plan
 
-Ticket: APP-389 (related: APP-86). Source of truth for content: `KargoGlobal/kargo-inapp-sdk`
+Source of truth for content: `KargoGlobal/kargo-inapp-sdk`
 `dev` (snapshot `be97344`, 2026-12-03) — the public API in `sdk-ios/Sources/KargoAds`,
 `sdk-android/src/main/kotlin/com/kargo/ads`, the GAM/MAX adapters, and
 `docs/publisher-integration.md`. This file is excluded from the published site (`.mintignore`).
 
-## What we learned from three competitors
+## Design principles
 
-Full notes: `~/Projects/sdk-docs-research/{liftoff,mintegral,applovin}/FINDINGS.md`.
+| Principle | Why |
+|---|---|
+| Same section tree for every platform (Overview / Ad formats / Testing / Changelog) | Someone who knows the iOS docs knows the Android docs |
+| Identical per-format template: what → load → show → clean up → every callback → test → sample | Predictable pages; nothing is "see the reference" |
+| Code tabs on every snippet (Swift / Kotlin first) | Publishers work in both languages |
+| Full working class with retry and preload, not fragments | Copying the sample gives correct behavior |
+| Error table with cause and fix | Errors become actionable |
+| "Which callback is the impression" table | Prevents reporting discrepancies |
+| Public test credentials | A first ad without waiting on anyone |
+| Store privacy answers (App Store + Play Data Safety) | Unblocks app review |
+| Mediation pages with exact dashboard values | Most publishers buy through a mediator |
+| Real per-page dates, specific release notes | Readers can trust what they read |
+| Generated API reference | Cannot drift from the code |
 
-| Take | From | Why |
-|---|---|---|
-| Same section tree for every platform (Overview / Ad formats / Testing / Changelog) | AppLovin MAX | Someone who knows the iOS docs knows the Android docs |
-| Identical per-format template: what → load → show → clean up → every callback → test → sample | Liftoff | Predictable pages; nothing is "see the reference" |
-| Code tabs on every snippet (Swift / Kotlin first) | Liftoff, AppLovin | Mintegral's ObjC/Java-only is the counter-example |
-| Full working class with retry and preload, not fragments | AppLovin | Copying the sample gives correct behavior |
-| Error table with load-vs-show phase, cause, and fix | AppLovin | Errors become actionable |
-| "Which callback is the impression" table | Mintegral | Pre-empts the #1 discrepancy ticket |
-| Public test credentials | Mintegral | Instant first ad without a dashboard |
-| Store privacy answers (App Store + Play Data Safety) | Liftoff, Mintegral | Unblocks app review |
-| Mediation pages with exact dashboard values | AppLovin (custom network guide) | Most publishers buy through a mediator |
-| Real per-page dates, specific release notes | none of them | All three fail here |
-| Generated API reference | none of them | All three fail here — cheapest way to be visibly better |
-
-Failure modes to design out: stale APIs in current pages (Liftoff v6 calls), samples that do not
-compile (Mintegral), placeholders eaten by HTML (Liftoff `<YOUR_ID>`), duplicated per-platform
-pages that drift (Liftoff Advanced Settings), fake freshness (AppLovin).
+Failure modes to design out: stale APIs in current pages, samples that do not compile,
+placeholders eaten by HTML (`<YOUR_ID>` in prose), duplicated per-platform pages that drift,
+and pages that look fresher than they are.
 
 ## Writing rules for this repo
 
@@ -86,10 +84,10 @@ Reference
 
 | # | Question | Why it matters | Suggested owner |
 |---|---|---|---|
-| Q1 | **Distribution**: when do Android artifacts move off private GitHub Packages (Maven Central?) and when is a public iOS tag cut after `v0.2.0`? | Install page cannot be followed by an outside publisher today | SDK eng (Serhii) |
+| Q1 | **Distribution**: when do Android artifacts move off private GitHub Packages (Maven Central?) and when is a public iOS tag cut after `v0.2.0`? | Install page cannot be followed by an outside publisher today | SDK eng |
 | Q2 | **Adapter distribution**: how does a publisher add `KargoAdsGAM` / `KargoAdsMAX` (iOS) and `kargo-ads-gam` / `kargo-ads-max` (Android)? | Mediation pages need install lines | SDK eng |
 | Q3 | **Test ads**: is there a public always-fill test slot ID per platform, or a test-device allowlist? | Competitors' most-used page; Quickstart depends on it | SDK eng + Ad Ops |
-| Q4 | **Visibility**: public site, or Mintlify private auth until GA? | Repo is public; Mintlify sites are public by default | Product (Langdon) |
+| Q4 | **Visibility**: public site, or Mintlify private auth until GA? | Repo is public; Mintlify sites are public by default | Product |
 | Q5 | **Privacy disclosures**: data inventory for App Store privacy labels and Play Data Safety; ship `PrivacyInfo.xcprivacy`? | App review blocker; diagnostics upload is on by default | SDK eng + Legal |
 | Q6 | **SKAdNetwork IDs**: hosted JSON/XML list of IDs publishers should declare? | iOS install campaigns only | SDK eng + Demand |
 | Q7 | **app-ads.txt**: exact Kargo line(s) and the seller ID a publisher uses | Brand buyers require it | Ad Ops / Supply |
