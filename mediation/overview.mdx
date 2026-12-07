@@ -1,0 +1,58 @@
+---
+title: "Mediation"
+description: "Use Kargo directly with a fallback, or as a network inside Google Ad Manager or AppLovin MAX."
+icon: "layer-group"
+---
+
+There are two ways to put Kargo in your demand stack.
+
+| | Direct | Through a mediation adapter |
+|---|---|---|
+| Who calls the SDK | Your code | Your mediation platform, through Kargo's adapter |
+| Where Kargo sits | First, before your fallback | Wherever you place it in the waterfall |
+| Setup | [Quickstart](/get-started/quickstart) | [Google Ad Manager](/mediation/google-ad-manager), [AppLovin MAX](/mediation/applovin-max) |
+| `initialize` | You call it | The adapter calls it. Do not call it yourself as well. |
+
+## Direct, with a fallback
+
+When you call the SDK directly, a no-fill is a thrown error, so the fallback is a `catch`:
+
+<CodeGroup>
+
+```swift iOS
+do {
+    let ad = try await KargoAds.shared.loadAd(adUnit)
+    // Kargo filled: create and present the interstitial.
+} catch {
+    // No ad from Kargo this time: call your next demand source.
+}
+```
+
+```kotlin Android
+val ad = try {
+    KargoAds.loadAd(adUnit)
+} catch (e: KargoAdsError) {
+    // No ad from Kargo this time: call your next demand source.
+    return fallbackProvider.loadAd()
+}
+```
+
+</CodeGroup>
+
+Treating every `KargoAdsError` as "no ad" is right for deciding what to show. It is not right for diagnosis: some errors mean the integration is wrong and will fail on every request. See [Errors](/testing/errors).
+
+<Note>
+This is serial, not parallel. Your fallback does not start until Kargo's load finishes, so Kargo's timeout adds to the fallback's. Keep `timeoutMillis` low when Kargo goes first.
+</Note>
+
+## Adapter status
+
+| Platform | iOS | Android |
+|---|---|---|
+| Google Ad Manager | Interstitials | Interstitials |
+| AppLovin MAX (custom SDK network) | Interstitials | Interstitials |
+| Unity LevelPlay | Not started | Not started |
+| Google AdMob | Not confirmed | Not confirmed |
+
+{/* TODO(SDK eng): AdMob uses the same Google Mobile Ads custom-event API as Ad Manager. Confirm whether the GAM adapter is supported on AdMob before listing it. */}
+{/* TODO(SDK eng, Q2): how a publisher installs each adapter (SwiftPM product / Maven coordinate) once they are distributed. */}

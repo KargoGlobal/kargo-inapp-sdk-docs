@@ -1,0 +1,15 @@
+---
+title: "Formats roadmap"
+description: "Which ad formats the SDK offers today, and the status of the ones it does not."
+icon: "map"
+---
+
+| Format | Status | What a publisher sees today |
+|---|---|---|
+| Fullscreen interstitial (display) | **Available** on iOS and Android | Documented in [Interstitial ads](/ad-formats/interstitial) |
+| Inline banner | Built, not offered | No public API. `AdUnit` takes no format. |
+| Rewarded video | Not available | A rewarded slot ID does not work with this SDK. A video bid passed to an interstitial is refused and reported as a loss, never shown as a black screen. |
+
+{/* TODO(Product): decide whether to publish target dates. Leave this page without dates until then. */}
+
+When a format becomes available, it gets its own page in **Ad formats** with the same sections as the interstitial page: load, present, clean up, every callback, a complete example, and testing.

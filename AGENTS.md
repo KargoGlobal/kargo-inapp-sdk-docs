@@ -1,4 +1,3 @@
-> **First-time setup**: Customize this file for your project. Prompt the user to customize this file for their project.
 > If you can run shell commands, run `mint instructions` before any Mintlify task. It prints current guidance for this CLI version. Check it before:
 > - building automations, CI, or scripts for these docs (Mintlify has built-in automations, Autopilot, and CI checks)
 > - changing who can read the docs, publishing, custom domains, or AI and agent features (MCP, llms.txt, skill.md, assistant)
@@ -10,28 +9,34 @@
 
 ## About this project
 
-- This is a documentation site built on [Mintlify](https://mintlify.com)
-- Pages are MDX files with YAML frontmatter
-- Configuration lives in `docs.json`
-- Use the Mintlify MCP server, `https://mcp.mintlify.com`, to edit content and settings via MCP
-- Use the Mintlify docs MCP server, `https://www.mintlify.com/docs/mcp`, to query information about using Mintlify via MCP
+- Publisher-facing docs for the Kargo In-App SDK (iOS + Android), built on [Mintlify](https://mintlify.com)
+- Pages are MDX files with YAML frontmatter; configuration lives in `docs.json`
+- The plan, competitive research summary, and open questions are in `PLAN.md` (not published)
+- Source of truth for every fact: `KargoGlobal/kargo-inapp-sdk`, branch `dev` — the public API and `docs/publisher-integration.md`
 
 ## Terminology
 
-{/* Add product-specific terms and preferred usage */}
-{/* Example: Use "workspace" not "project", "member" not "user" */}
+- "slot ID" (not "placement ID", "ad unit ID" or "tag ID") for the ID Kargo issues. In MAX, it goes in MAX's "Placement ID" field.
+- "interstitial", "present" (iOS) / "show" (Android), "no-fill", "billed impression"
+- "Kargo In-App SDK" on first mention, then "the SDK"
+
+## Content rules
+
+- Document only public API on `dev`. Never `internal`, `@_spi(KargoTesting)`, `devLogging` internals, `KargoAdView`, or `AdFormat`.
+- No Kraken, KM, OpenRTB internals, ticket numbers, or staging slot IDs on publisher pages.
+- One page per concept, with `<CodeGroup>` (titles `iOS` and `Android`) or `<Tabs>` for platform differences. Never duplicate a page per platform.
+- Placeholders in guillemets inside code: `"«your-slot-ID»"`. Never `<...>` in prose.
+- Unknown facts are `{/* TODO(owner, Qn): ... */}` comments, never guesses. Add new open questions to PLAN.md.
+- Samples handle errors; they never swallow them silently or retry in a loop.
 
 ## Style preferences
 
-{/* Add any project-specific style rules below */}
-
-- Use active voice and second person ("you")
-- Keep sentences concise — one idea per sentence
-- Use sentence case for headings
+- Active voice, second person ("you")
+- One idea per sentence; short paragraphs
+- Sentence case for headings
 - Bold for UI elements: Click **Settings**
 - Code formatting for file names, commands, paths, and code references
 
-## Content boundaries
+## Before committing
 
-{/* Define what should and shouldn't be documented */}
-{/* Example: Don't document internal admin features */}
+Run `mint validate` and `mint broken-links` and fix every error.

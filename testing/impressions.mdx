@@ -1,0 +1,24 @@
+---
+title: "Fills, impressions, and clicks"
+description: "Which SDK event corresponds to a fill, a billed impression, and a click, so your counts match Kargo's."
+icon: "scale-balanced"
+---
+
+If you count Kargo ads in your own analytics, count on these events. Counting on anything else is the most common reason a publisher's numbers and Kargo's disagree.
+
+| You want to count | iOS | Android | Notes |
+|---|---|---|---|
+| Requests | Each `loadAd` call | Each `loadAd` call | |
+| Fills | `loadAd` returns an ad | `loadAd` returns an ad | A fill is not an impression. |
+| Impressions | `onAdRendered` | `onAdRendered` | Fires once, when the ad has both rendered and been presented. This is when Kargo bills. |
+| Clicks | `onAdClicked` | `onAdClicked` | After the destination opened. |
+| Losses | An unshown ad is released | An unshown ad is `destroy()`ed | Not billed. Reported to Kargo as a loss. |
+
+## Why the numbers differ
+
+- **Fills counted as impressions.** A loaded ad that is never presented is not an impression.
+- **Unshown ads on Android.** An Android ad dropped without `destroy()` reports nothing to Kargo, so Kargo sees neither an impression nor a loss.
+- **Render failures.** `onAdFailedToRender` means the ad was not billed.
+- **Timezones and dates.** {/* TODO(Ad Ops): the timezone Kargo reports in. */}
+
+{/* TODO(Ad Ops): how a publisher sees their reporting (dashboard, report email, API) and the expected tolerance between their counts and Kargo's. */}

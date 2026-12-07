@@ -1,0 +1,53 @@
+---
+title: "Remote diagnostics"
+description: "What the SDK sends to Kargo about failures on your users' devices, and how to turn it off."
+icon: "satellite-dish"
+---
+
+Debug logging only reaches a device you can connect to. So that Kargo can see failures on testers' and users' devices, the SDK also sends a small set of log records to Kargo's log collector. **This is on by default**, separately from `debugLogging`.
+
+## Turn it off
+
+Pass `nil` (iOS) or `null` (Android) as `diagnosticsUrl`:
+
+<CodeGroup>
+
+```swift iOS
+KargoAds.initialize(
+    appInfo: AppInfo(bundle: "«numeric-App-Store-ID»"),
+    diagnosticsUrl: nil
+)
+```
+
+```kotlin Android
+KargoAds.initialize(
+    context = applicationContext,
+    appInfo = AppInfo(bundle = "«com.example.app»"),
+    diagnosticsUrl = null,
+)
+```
+
+</CodeGroup>
+
+A URL that is not `https`, or is malformed, turns upload off and logs one `error` line. It never falls back to Kargo's collector.
+
+## What is sent
+
+- **Records:** every `warn` and `error`, and the one `info` record that says how each ad ended. `debug` lines are never sent.
+- **Fields:** the slot ID, the bid request ID, your app's bundle ID, the OS, OS version, and SDK version, plus the record's level, component, event, and a stable error code.
+- **Never sent:** the advertising identifier (IDFA, IDFV, or Android advertising ID), IP address, user agent, request or response bodies, creative markup, or URL query strings.
+
+## How it is sent
+
+- One small JSON `POST` per record, under 4 KB.
+- In the background, with a 3-second timeout, never retried. A slow or failing upload never affects loading or showing an ad.
+- At most 20 records a minute. Repeated records in a short window are combined into one with a count.
+- **Android:** call `KargoAds.flushDiagnostics()` when your app goes to the background to send anything still queued.
+
+## Kargo-side control
+
+Kargo can narrow or stop upload for your app without a release, through its per-app config file: off, errors only, warnings and errors, or the default. This only narrows: if you pass `nil` / `null`, nothing is sent whatever the file says.
+
+## Declare it
+
+This is diagnostic data collected by an SDK in your app. See [Data disclosure](/privacy/data-disclosure).

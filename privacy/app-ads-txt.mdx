@@ -1,0 +1,30 @@
+---
+title: "app-ads.txt"
+description: "Authorize Kargo to sell your app inventory by adding Kargo's lines to your app-ads.txt file."
+icon: "file-lines"
+---
+
+`app-ads.txt` is an IAB standard file that lists who is authorized to sell your app's ad inventory. Many brand buyers do not bid on apps without a valid file, so set it up before you go live.
+
+## Set it up
+
+1. **Add your developer website** to your App Store and Google Play listings. Use one root domain for all your apps.
+2. **Create `app-ads.txt`** at the root of that domain, so it is reachable at `https://«your-domain»/app-ads.txt`.
+3. **Add Kargo's lines** (below) exactly as given.
+4. **Serve it as plain text** in UTF-8.
+
+## Kargo's lines
+
+{/* TODO(Ad Ops / Supply, Q7): the exact Kargo line(s) and where a publisher finds their seller ID. Do not guess these. */}
+
+```text app-ads.txt
+«Kargo line from your Kargo contact»
+```
+
+## Check it
+
+```bash
+curl -sI https://«your-domain»/app-ads.txt
+```
+
+Look for a `200` status and `Content-Type: text/plain`. Update the file whenever you add or remove a partner.

@@ -1,0 +1,29 @@
+---
+title: "Test ads"
+description: "How to test your integration before going live."
+icon: "flask"
+---
+
+{/* TODO(SDK eng + Ad Ops, Q3): decide and document the test mechanism. Options: public always-fill test slot IDs per platform, a test-device ID list passed to initialize, or a dashboard test mode. Until then this page can only describe debug logging. */}
+
+<Warning>
+A public test slot ID is not available yet. Ask your Kargo contact for a slot ID you can test with.
+</Warning>
+
+## Check an integration today
+
+1. Initialize with `debugLogging: true`.
+2. Load and present an interstitial with the slot ID Kargo gave you.
+3. Read the log. A healthy ad goes `request` → `fill` → `render` → `present` → `bill` and ends with a `dismiss` line that says `billed=sent`.
+
+See [Debug logging](/testing/debug-logging) for the full log format and how to find where a load stopped.
+
+## Before you release
+
+- [ ] `debugLogging` is off in release builds.
+- [ ] `loadAd` failures go to your next demand source.
+- [ ] A loaded interstitial is held in a property, not a local variable.
+- [ ] On Android, an unshown ad is `destroy()`ed when its screen goes away.
+- [ ] On iOS, `NSUserTrackingUsageDescription` is set if you ask for tracking permission.
+- [ ] Your `app-ads.txt` includes Kargo's lines.
+- [ ] Your App Store privacy details and Play Data Safety answers cover the SDK.
