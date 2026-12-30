@@ -30,7 +30,6 @@
         "group": "Ad formats",
         "pages": [
           "ad-formats/interstitial",
-          "ad-formats/friendly-obstructions",
           "ad-formats/roadmap"
         ]
       },

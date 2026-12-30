@@ -1,30 +1,50 @@
 ---
 title: "Google Ad Manager"
-description: "Serve Kargo interstitials from your Google Ad Manager waterfall with the Kargo custom event adapter."
+description: "Serve Kargo interstitials from your Google Ad Manager mediation with the Kargo custom event adapter."
 icon: "google"
 ---
 
-The Kargo adapter lets Google Ad Manager call Kargo when its waterfall reaches a Kargo custom event line. Interstitials are supported on iOS and Android.
+The Kargo adapter lets Google Ad Manager call Kargo when your mediation reaches a Kargo custom event. Interstitials are supported on iOS and Android.
 
 ## How it works
 
-- The adapter starts the Kargo SDK when Google's SDK initializes, or on the first load, whichever comes first. **Do not call `KargoAds.initialize` yourself.**
-- When the waterfall reaches the Kargo line, the adapter loads a Kargo bid with your slot ID and floor.
-- A fill is reported to Google as a successful load as soon as Kargo wins, before the creative renders. A no-fill or any error is reported as a load failure, so the waterfall moves on.
-- When Google shows the ad, the adapter presents Kargo's interstitial and forwards impression, click, and close events to Google.
+- The adapter initializes the Kargo SDK for you. **You do not call Kargo's `initialize`.**
+- When Ad Manager reaches the Kargo custom event, the adapter loads a Kargo ad for your slot ID.
+- A loaded ad is reported to Google as a successful load. A no-fill or any error is reported as a load failure, so Ad Manager moves on.
+- When you show the interstitial through Google's SDK, the adapter shows Kargo's ad and reports impression, click, and close events back to Google.
 
 ## 1. Add the adapter
 
-{/* TODO(SDK eng, Q2): install lines. iOS SwiftPM product KargoAdsGAM (sdk-ios/gam); Android artifact com.kargo:kargo-ads-gam. Confirm distribution before publishing. */}
+Add `KargoAdsGAM` (iOS) or `com.kargo.ads:kargo-ads-gam` (Android). It includes the core SDK. See [Install](/integrate/install).
 
-| Platform | Package |
+| Platform | Tested with |
 |---|---|
-| iOS | `KargoAdsGAM` (Swift package) |
-| Android | `com.kargo:kargo-ads-gam` |
+| iOS | Google Mobile Ads SDK 13.13.0 |
+| Android | Google Mobile Ads SDK 24.9.0 and 25.5.0, or the Next-Gen SDK 1.5.0 and 1.6.0 |
 
-## 2. Create the custom event in Ad Manager
+On Android with the Next-Gen SDK, initialize Google Mobile Ads on a background thread.
 
-In your Ad Manager yield group or mediation setup, add a **custom event** for Kargo with these values:
+## 2. Configure your app
+
+<Tabs>
+  <Tab title="iOS">
+    1. Set up [Google Mobile Ads](https://developers.google.com/ad-manager/mobile-ads-sdk/ios/quick-start) and start it once at launch.
+    2. Add `-ObjC` to **Other Linker Flags**.
+    3. Set both keys in `Info.plist`:
+
+    | Key | Value |
+    |---|---|
+    | `GADApplicationIdentifier` | Your Ad Manager app ID |
+    | `KargoAppStoreID` | Your numeric App Store ID, without the `id` prefix |
+  </Tab>
+  <Tab title="Android">
+    Set up [Google Mobile Ads](https://developers.google.com/ad-manager/mobile-ads-sdk/android/quick-start) and initialize it once with your Ad Manager app ID. Nothing else is needed.
+  </Tab>
+</Tabs>
+
+## 3. Create the custom event
+
+On your interstitial ad unit's yield group, add a **custom event** for Kargo with these values:
 
 | Field | iOS | Android |
 |---|---|---|
@@ -34,34 +54,29 @@ In your Ad Manager yield group or mediation setup, add a **custom event** for Ka
 {/* TODO(Ad Ops): step-by-step Ad Manager UI path with screenshots, verified against a live network. */}
 
 <Warning>
-Type the class name exactly. If it does not match, Google cannot find the adapter and the line never fills.
+Type the class name exactly. If it does not match, Google cannot find the adapter and the custom event never fills.
 </Warning>
 
-## 3. Set the parameter
+## 4. Set the parameter
 
-The Parameter field is a JSON object. The same JSON works on both platforms; keys a platform does not use are ignored.
+The **Parameter** field is a JSON object. Use the iOS slot ID on the iOS custom event and the Android slot ID on the Android one.
 
 ```json
-{
-  "slotId": "«your-slot-ID»",
-  "floor": 2.50,
-  "appStoreId": "«123456789»"
-}
+{"slotId": "«your-slot-ID»"}
 ```
 
 | Key | Required | Notes |
 |---|---|---|
-| `slotId` | Yes | The Kargo slot ID for this placement. |
-| `floor` | Yes | A JSON number, the lowest CPM in USD. Use `0` for no floor. |
-| `appStoreId` | iOS only, recommended | Your numeric App Store ID, digits only. Neither the app nor Google can tell the adapter this, so set it here. It identifies your app to buyers. |
+| `slotId` | Yes | The Kargo slot ID for this placement and platform. |
+| `floor` | No | A JSON number of 0 or more: the lowest CPM, in USD, Kargo may fill at. |
 
-A parameter with no `slotId`, no `floor`, or a `floor` that is not a number fails the load (the waterfall moves on). It never crashes. An `appStoreId` that is not all digits is ignored with a warning.
+A parameter that is not valid JSON, has no `slotId`, or has a `floor` that is not a number of 0 or more fails the load with `invalidRequest`, and Ad Manager moves on. It never crashes.
 
 ## Privacy
 
-- **COPPA** follows Google's child-directed setting.
-- **GPP consent** is read from the IAB keys your consent tool stores on the device (`IABGPP_HDR_GppString`, `IABGPP_GppSID`). If you do not use a GPP-compliant consent tool, no consent string is sent.
+- **Child-directed and under-age** settings follow Google's request configuration (`tagForChildDirectedTreatment`, `tagForUnderAgeOfConsent`).
+- **GPP and TCF consent** are read from the IAB keys your consent tool stores on the device. See [Consent](/privacy/consent).
 
 ## Errors
 
-Failures are reported to Google on the nearest Google error code, with Kargo's no-bid reason attached in the error's details. With the SDK's [debug logging](/testing/debug-logging) on, the adapter's own log lines say which parameter was wrong.
+Failures are reported to Google with Kargo's error code and message, under the error domain `com.kargo.ads`. See [Errors](/testing/errors) for the codes.

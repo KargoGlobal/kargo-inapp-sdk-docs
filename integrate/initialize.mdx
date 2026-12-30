@@ -1,100 +1,88 @@
 ---
 title: "Initialize the SDK"
-description: "Call initialize once at launch with your app's details and privacy settings."
+description: "Call initialize once at launch, wait for it to succeed, and set privacy and logging."
 icon: "power-off"
 ---
 
-Call `initialize` once, as early in your app's launch as you can, before your first `loadAd`. It configures every request that follows.
+Call `initialize` once, as early in your app's launch as you can. Wait for `onInitializationSucceeded` before your first load.
 
 <CodeGroup>
 
 ```swift iOS
 import KargoAds
 
-KargoAds.initialize(
-    appInfo: AppInfo(
-        bundle: "«numeric-App-Store-ID»",
-        name: "«App name»",
-        version: "«5.2.0»",
-        storeURL: "https://apps.apple.com/app/id«numeric-App-Store-ID»"
-    ),
-    privacy: PrivacyConfig(coppa: false),
-    timeoutMillis: 1000,
-    debugLogging: false
-)
+final class AppDelegate: UIResponder, UIApplicationDelegate, KargoInitializationDelegate {
+    func application(
+        _ application: UIApplication,
+        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
+    ) -> Bool {
+        KargoSDK.initialize(delegate: self)
+        return true
+    }
+
+    func onInitializationSucceeded() {
+        // Ads can load from here on.
+    }
+
+    func onInitializationFailed(error: Error) {
+        print("Kargo initialization failed: \(error)")
+    }
+}
 ```
 
 ```kotlin Android
-KargoAds.initialize(
-    context = applicationContext,
-    appInfo = AppInfo(
-        bundle = "«com.example.app»",
-        name = "«App name»",
-        version = "«5.2.0»",
-        storeUrl = "https://play.google.com/store/apps/details?id=«com.example.app»",
-    ),
-    privacy = PrivacyConfig(coppa = false),
-    timeoutMillis = 1000,
-    debugLogging = false,
-)
+import com.kargo.ads.KargoAds
+import com.kargo.ads.KargoInitializationListener
+
+class MyApplication : Application(), KargoInitializationListener {
+    override fun onCreate() {
+        super.onCreate()
+        KargoAds.initialize(this, this)
+    }
+
+    override fun onInitializationSucceeded() {
+        // Ads can load from here on.
+    }
+
+    override fun onInitializationFailed(error: Throwable) {
+        Log.w("Kargo", "Initialization failed", error)
+    }
+}
 ```
 
 </CodeGroup>
 
-## Parameters
+On Android, put the call in your app's existing `Application` subclass. If you add a new one, register it in your manifest with `android:name` on the `<application>` element, or Android never calls its `onCreate`. The callback arrives on the main thread. A load before initialization succeeds fails with `notInitialized`.
 
-<ParamField body="context" type="Context" required>
-  **Android only.** Pass the application context. The SDK is a process-wide singleton, so an Activity passed here would be kept in memory, with its whole view tree, until the next `initialize`.
-</ParamField>
+## Your app's identity
 
-<ParamField body="appInfo" type="AppInfo" required>
-  Your app's identity. See [AppInfo](#appinfo).
-</ParamField>
+<Tabs>
+  <Tab title="iOS">
+    Add `KargoAppStoreID` to your `Info.plist`, as a string holding your **numeric App Store ID**, without the `id` prefix:
 
-<ParamField body="privacy" type="PrivacyConfig" default="PrivacyConfig()">
-  COPPA and GPP consent. See [Consent and privacy](/privacy/consent).
-</ParamField>
+    ```xml Info.plist
+    <key>KargoAppStoreID</key>
+    <string>«123456789»</string>
+    ```
 
-<ParamField body="timeoutMillis" type="Int" default="1000">
-  How long a bid request may wait, in milliseconds. Values below 100 are raised to 100. See [Timeouts](#timeouts).
-</ParamField>
+    Buyers use it to identify your app. Without a valid value, every load fails with `invalidRequest`.
 
-<ParamField body="debugLogging" type="Bool" default="false">
-  Writes the ad lifecycle to the device log. See [Debug logging](/testing/debug-logging).
-</ParamField>
+    Also add `-ObjC` to **Other Linker Flags** in your target's build settings.
+  </Tab>
+  <Tab title="Android">
+    Nothing to set. The SDK reads your package name, app name, and version from your app.
+  </Tab>
+</Tabs>
 
-<ParamField body="diagnosticsUrl" type="URL? / String?" default="Kargo's log collector">
-  Where the SDK sends its warning and error records. Pass `nil` (iOS) or `null` (Android) to send nothing. See [Remote diagnostics](/testing/remote-diagnostics).
-</ParamField>
+## Optional settings
 
-<ParamField body="endpoint" type="URL / String" default="Kargo's production endpoint">
-  Leave this at its default.
-</ParamField>
+Set these at any time. They apply to every load after the call.
 
-## AppInfo
-
-| Field | iOS | Android | Required |
+| Setting | iOS | Android | Default |
 |---|---|---|---|
-| `bundle` | Your **numeric App Store ID**, for example `"329218549"` | Your **package name**, for example `"com.example.app"` | Yes |
-| `name` | App name | App name | No |
-| `version` | App version | App version | No |
-| store URL | `storeURL` | `storeUrl` | No |
+| Privacy | `KargoSDK.setPrivacySettings(_:)` | `KargoAds.setPrivacySettings(config)` | Read from your consent tool. See [Consent](/privacy/consent). |
+| Debug logging | `KargoSDK.setDebugLoggingEnabled(_:)` | `KargoAds.setDebugLoggingEnabled(enabled)` | Off. See [Debug logging](/testing/debug-logging). |
 
-<Note>
-On iOS, `bundle` is the numeric App Store ID, not the bundle identifier (`com.example.app`). Buyers use it to verify your app.
-</Note>
+## With Google Ad Manager
 
-## Timeouts
-
-`timeoutMillis` limits waiting, not the whole load:
-
-- **Android** applies it to connecting and to reading the response separately, so a load on a slow link can take a small multiple of it before it throws `KargoAdsError.Network`.
-- **iOS** uses it as the request's idle timeout. A load that receives nothing for that long throws `networkTimeout`.
-
-The same value is sent to Kargo as the auction's time budget. If you see timeouts on slow networks, raise it. If Kargo is first in a waterfall, keep it low: your next demand source does not start until Kargo's load has finished.
-
-## Calling it more than once
-
-`initialize` replaces the SDK's whole configuration. Call it once. If you also use a Kargo [mediation adapter](/mediation/overview), the adapter calls `initialize` for you; do not call it yourself as well.
-
-{/* TODO(SDK eng): confirm the intended behavior when an app calls initialize directly AND uses an adapter (the example app says paths cannot share a process). */}
+If you use the [Google Ad Manager adapter](/mediation/google-ad-manager), the adapter initializes the SDK for you. You do not need to call `initialize` yourself.

@@ -1,9 +1,10 @@
 # Kargo In-App SDK docs — plan
 
-Source of truth for content: `KargoGlobal/kargo-inapp-sdk`
-`dev` (snapshot `be97344`, 2026-12-03) — the public API in `sdk-ios/Sources/KargoAds`,
-`sdk-android/src/main/kotlin/com/kargo/ads`, the GAM/MAX adapters, and
-`docs/publisher-integration.md`. This file is excluded from the published site (`.mintignore`).
+Source of truth for content: `KargoGlobal/kargo-inapp-sdk-mobile` `main` (snapshot `d4d368c`,
+2026-12-28), as shipped in `kargo-ads-ios` / `kargo-ads-android` `0.1.0-beta.2` — the public API in
+`sdk-android/api/kargo-ads.api`, the iOS public headers under `sdk-ios/Sources`, and the GAM adapters
+(`gam-ios`, `sdk-android/gam`). The pre-refactor `kargo-inapp-sdk` repo (0.2.0) is superseded
+(APP-479). This file is excluded from the published site (`.mintignore`).
 
 ## Design principles
 
@@ -50,7 +51,6 @@ Integrate
   integrate/platform-setup    iOS: ATT, SKAdNetwork; Android: permissions, AD_ID, R8, AndroidX
 Ad formats
   ad-formats/interstitial     The per-format template, full example + listener
-  ad-formats/friendly-obstructions  Views over the ad; config-file option
   ad-formats/roadmap          Inline, rewarded: status (no promises)
 Mediation
   mediation/overview          Direct vs mediated; passback by catch
@@ -84,14 +84,16 @@ Reference
 
 | # | Question | Why it matters | Suggested owner |
 |---|---|---|---|
-| Q1 | **Distribution**: when do Android artifacts move off private GitHub Packages (Maven Central?) and when is a public iOS tag cut after `v0.2.0`? | Install page cannot be followed by an outside publisher today | SDK eng |
-| Q2 | **Adapter distribution**: how does a publisher add `KargoAdsGAM` / `KargoAdsMAX` (iOS) and `kargo-ads-gam` / `kargo-ads-max` (Android)? | Mediation pages need install lines | SDK eng |
+| Q1 | **Distribution**: when do the packages move off private GitHub (Maven Central, public SPM repo), and when is a stable release cut (APP-407)? | Outside publishers cannot install without a GitHub account Kargo grants access to | SDK eng |
+| Q2 | ~~Adapter distribution~~ Resolved for GAM: `KargoAdsGAM` / `com.kargo.ads:kargo-ads-gam`. MAX adapter not built yet. | | |
 | Q3 | **Test ads**: is there a public always-fill test slot ID per platform, or a test-device allowlist? | Competitors' most-used page; Quickstart depends on it | SDK eng + Ad Ops |
 | Q4 | **Visibility**: public site, or Mintlify private auth until GA? | Repo is public; Mintlify sites are public by default | Product |
-| Q5 | **Privacy disclosures**: data inventory for App Store privacy labels and Play Data Safety; ship `PrivacyInfo.xcprivacy`? | App review blocker; diagnostics upload is on by default | SDK eng + Legal |
+| Q5 | **Privacy disclosures**: Legal sign-off on the data inventory, and default diagnostics/crash sampling rates and retention. No public opt-out exists. | App review blocker | SDK eng + Legal |
 | Q6 | **SKAdNetwork IDs**: hosted JSON/XML list of IDs publishers should declare? | iOS install campaigns only | SDK eng + Demand |
 | Q7 | **app-ads.txt**: exact Kargo line(s) and the seller ID a publisher uses | Brand buyers require it | Ad Ops / Supply |
-| Q8 | **MAX Custom Parameters format** (MAX.Q4 in the SDK doc) and live-account validation | MAX page could be wrong | SDK eng |
+| Q8 | **MAX adapter**: package names, class names, custom parameters, timeline (not in `kargo-inapp-sdk-mobile` yet) | MAX page is a placeholder | SDK eng |
 | Q9 | **Versioning / deprecation policy** (ERD Q9) | Changelog and migration notes | SDK eng |
 | Q10 | **Support channel** for publishers (email / form) | Every page footer + errors page | Product |
 | Q11 | **Branding**: Kargo logo SVGs and colors for light/dark | Starter kit still uses Mintlify assets | Marketing |
+| Q12 | **Publisher floor**: direct integrations have no public floor (the floor overload is adapter-only). Should publishers be able to set one? | Interstitial page | SDK eng + Product |
+| Q13 | **Friendly obstructions**: the old SDK had a publisher API; the new one declares only its close button. Bring it back? | Viewability for apps with overlays | SDK eng |

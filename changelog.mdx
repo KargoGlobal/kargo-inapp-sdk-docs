@@ -4,14 +4,19 @@ description: "What changed in each release of the Kargo In-App SDK."
 icon: "clock-rotate-left"
 ---
 
-{/* TODO(SDK eng, Q9): write each release's notes as specific API and behavior changes, per platform, with migration steps. Do not write "bug fixes and performance improvements". Confirm the 0.2.0 date and contents per platform from the release tags. */}
+<Update label="0.1.0-beta.2" description="December 23, 2026">
+  iOS and Android
 
-<Update label="0.2.0" description="iOS and Android" tags={["iOS", "Android"]}>
-  - Fullscreen interstitial on iOS and Android, billed when the ad has both rendered and been presented.
-  - IAB Open Measurement bundled (Kargo's partner build), with the SDK's close button declared as a friendly obstruction.
-  - `addFriendlyObstruction` on `KargoInterstitialAd`.
-  - Floor support: `AdUnit(floor:)`, sent as a hard floor. An invalid floor throws `invalidFloor` before any request.
-  - Kargo's no-bid reason surfaced on `noFill(reason:)`, with `isConfigurationError`.
-  - `debugLogging` trace on both platforms, and remote diagnostics on by default (`diagnosticsUrl`).
-  - Google Ad Manager and AppLovin MAX adapters for interstitials.
+  - Private test build for Kargo's own test apps. No changes to the public API or integration.
+</Update>
+
+<Update label="0.1.0-beta.1" description="December 22, 2026">
+  First beta, iOS and Android.
+
+  - Fullscreen interstitial: `initialize`, `load`, `show`, and the ad delegate or listener.
+  - Ad requests time out after 3 seconds.
+  - Google Ad Manager custom event adapter for interstitials (`KargoAdsGAM`, `kargo-ads-gam`).
+  - Consent read from your CMP's IAB GPP and TCF keys, or set with `PrivacyConfig`.
+  - IAB Open Measurement bundled (Kargo's partner build).
+  - iOS privacy manifest.
 </Update>
