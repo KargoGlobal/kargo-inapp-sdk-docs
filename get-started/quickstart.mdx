@@ -1,0 +1,119 @@
+---
+title: "Quickstart"
+description: "Initialize the SDK, load an interstitial, and present it — the shortest path to a first Kargo ad."
+icon: "rocket"
+---
+
+This page takes you from an installed SDK to an ad on screen. If you have not added the SDK to your project yet, start with [Install](/integrate/install).
+
+<Steps>
+  <Step title="Initialize at launch">
+    Call `initialize` once, as early as possible.
+
+    <CodeGroup>
+
+    ```swift iOS
+    import KargoAds
+
+    KargoAds.initialize(
+        appInfo: AppInfo(
+            bundle: "«numeric-App-Store-ID»",   // for example "329218549"
+            name: "«App name»",
+            version: "«5.2.0»",
+            storeURL: "https://apps.apple.com/app/id«numeric-App-Store-ID»"
+        ),
+        privacy: PrivacyConfig(coppa: false),
+        debugLogging: true                       // turn off before release
+    )
+    ```
+
+    ```kotlin Android
+    import com.kargo.ads.AppInfo
+    import com.kargo.ads.KargoAds
+    import com.kargo.ads.PrivacyConfig
+
+    KargoAds.initialize(
+        context = applicationContext,            // the application context, not an Activity
+        appInfo = AppInfo(
+            bundle = "«com.example.app»",        // your package name
+            name = "«App name»",
+            version = "«5.2.0»",
+            storeUrl = "https://play.google.com/store/apps/details?id=«com.example.app»",
+        ),
+        privacy = PrivacyConfig(coppa = false),
+        debugLogging = true,                     // turn off before release
+    )
+    ```
+
+    </CodeGroup>
+  </Step>
+
+  <Step title="Load an ad ahead of the break">
+    Load with your slot ID, then create the interstitial straight away so the creative loads in the background. Keep it in a property.
+
+    <CodeGroup>
+
+    ```swift iOS
+    private var interstitial: KargoInterstitialAd?
+
+    func preloadAd() async {
+        do {
+            let ad = try await KargoAds.shared.loadAd(AdUnit(slotID: "«your-slot-ID»"))
+            let interstitial = KargoInterstitialAd(ad: ad)
+            interstitial.listener = self
+            self.interstitial = interstitial
+        } catch {
+            // No ad from Kargo this time. Call your next demand source.
+        }
+    }
+    ```
+
+    ```kotlin Android
+    private var interstitial: KargoInterstitialAd? = null
+
+    fun preloadAd() {
+        lifecycleScope.launch {
+            val ad = try {
+                KargoAds.loadAd(AdUnit(slotId = "«your-slot-ID»"))
+            } catch (e: KargoAdsError) {
+                // No ad from Kargo this time. Call your next demand source.
+                return@launch
+            }
+            interstitial = KargoInterstitialAd(this@MainActivity, ad).apply {
+                listener = myListener
+            }
+        }
+    }
+    ```
+
+    </CodeGroup>
+  </Step>
+
+  <Step title="Present it at the break">
+    <CodeGroup>
+
+    ```swift iOS
+    interstitial?.present(from: self)
+    ```
+
+    ```kotlin Android
+    interstitial?.show()
+    ```
+
+    </CodeGroup>
+  </Step>
+
+  <Step title="Confirm it in the log">
+    With `debugLogging` on, a presented and billed ad ends with a `dismiss` line that says `billed=sent`. See [Debug logging](/testing/debug-logging) for how to read the log.
+  </Step>
+</Steps>
+
+<Note>
+Your slot ID must come from Kargo. To try the SDK before you have one, see [Test ads](/testing/test-ads).
+</Note>
+
+## Next
+
+- [Interstitial ads](/ad-formats/interstitial): the full lifecycle, listener, and cleanup.
+- [Errors](/testing/errors): what each failure from `loadAd` means.
+- [Mediation](/mediation/overview): use Kargo from Google Ad Manager or AppLovin MAX instead.

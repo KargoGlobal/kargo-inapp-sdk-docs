@@ -1,0 +1,48 @@
+---
+title: "How it works"
+description: "The lifecycle of a Kargo ad, from initialize to billing, and the rules that follow from it."
+icon: "diagram-project"
+---
+
+Every Kargo ad goes through the same five steps. Knowing them explains most of the rules on the other pages.
+
+```mermaid
+flowchart LR
+  A[initialize<br/>once at launch] --> B[loadAd<br/>bid request]
+  B -->|fill| C[Create the interstitial<br/>creative starts loading]
+  B -->|no fill| F[Call your next<br/>demand source]
+  C --> D[present / show<br/>at the break]
+  D --> E[Rendered and presented<br/>= billed impression]
+```
+
+## 1. Initialize once
+
+Call `initialize` once, at app launch. It stores your app's details and privacy settings for every request after it. Calling `loadAd` before `initialize` throws `notInitialized`.
+
+## 2. Load an ad
+
+`loadAd` sends one bid request for one slot ID and returns a loaded ad, or throws. A no-fill is a thrown error, not a callback, so you handle it where you made the call.
+
+## 3. Create the interstitial early
+
+Creating the `KargoInterstitialAd` from the loaded ad **starts loading the creative right away**. Do this ahead of the break, so the ad is ready when the user gets there. Hold the object in a property: it owns the ad's presentation and billing state.
+
+## 4. Present at the break
+
+Present the ad when your app reaches a natural pause. The SDK owns the fullscreen window and the close button. The close button appears as soon as the ad is presented, whether or not the creative has loaded, and the creative cannot remove it.
+
+## 5. Billing
+
+An ad is billed only when it has **both** rendered and been presented. A loaded ad that nobody saw is not an impression. If you drop an ad without presenting it, the SDK reports it to Kargo as a loss instead.
+
+<Warning>
+On Android, call `destroy()` on an ad you decide not to show. The JVM has no reliable way to run cleanup when an object is released, so an Android ad dropped without `destroy()` reports nothing. iOS reports the loss automatically when the ad is released.
+</Warning>
+
+## What Kargo issues you
+
+| Item | What it is |
+|---|---|
+| Slot ID | One per placement, for example `_krOpHwiFir`. Copy it exactly: the SDK rejects a malformed ID before sending a request. |
+
+{/* TODO(Ad Ops): how a publisher requests slot IDs and who their Kargo contact is. */}

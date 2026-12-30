@@ -1,0 +1,108 @@
+---
+title: "Install the SDK"
+description: "Add the Kargo In-App SDK to an iOS app with Swift Package Manager or to an Android app with Gradle."
+icon: "download"
+---
+
+{/* TODO(SDK eng, Q1): both artifacts are private today (GitHub Packages on Android, a private repo on iOS). Replace this page's install lines once a public distribution exists. Do not publish the site before then. */}
+
+<Warning>
+The SDK is in pre-release. Access is currently limited to approved partners. Ask your Kargo contact for access before you start.
+</Warning>
+
+## Requirements
+
+| | iOS | Android |
+|---|---|---|
+| Minimum OS | iOS 13 | `minSdk` 21 |
+| Built and tested with | Swift tools 5.9 | `compileSdk` 35, AGP 8.x, JDK 17 |
+| Package manager | Swift Package Manager | Gradle |
+
+## Add the SDK
+
+<Tabs>
+  <Tab title="iOS">
+    In Xcode, choose **File > Add Package Dependencies**, and enter:
+
+    ```text
+    https://github.com/KargoGlobal/kargo-inapp-sdk
+    ```
+
+    Or add it to your own `Package.swift`:
+
+    ```swift Package.swift
+    .package(url: "https://github.com/KargoGlobal/kargo-inapp-sdk", from: "0.2.0")
+    ```
+
+    Then import it where you use it:
+
+    ```swift
+    import KargoAds
+    ```
+
+    {/* TODO(SDK eng, Q1): v0.2.0 predates the GAM adapter. Confirm the next tag before publishing. CocoaPods: decide whether to support it at GA. */}
+
+    **Open Measurement is included.** The package bundles IAB's Open Measurement SDK (`OMSDK_Kargo.xcframework`). You do not add it separately, and it needs no permission or `Info.plist` key.
+  </Tab>
+  <Tab title="Android">
+    Add Kargo's repository in `settings.gradle.kts`:
+
+    ```kotlin settings.gradle.kts
+    dependencyResolutionManagement {
+        repositories {
+            google()
+            mavenCentral()
+            maven {
+                url = uri("https://maven.pkg.github.com/KargoGlobal/kargo-inapp-sdk")
+                credentials {
+                    // A GitHub token with read:packages, from ~/.gradle/gradle.properties.
+                    // Never commit it.
+                    username = providers.gradleProperty("kargoGprUser").get()
+                    password = providers.gradleProperty("kargoGprToken").get()
+                }
+            }
+        }
+    }
+    ```
+
+    Then add the dependency:
+
+    ```kotlin build.gradle.kts
+    dependencies {
+        implementation("com.kargo:kargo-ads:0.2.0")
+    }
+    ```
+
+    {/* TODO(SDK eng, Q1): confirm the latest published version. publisher-integration.md says 0.1.0 is published; gradle.properties on dev says 0.2.0. */}
+
+    Your `gradle.properties` must set:
+
+    ```properties gradle.properties
+    android.useAndroidX=true
+    ```
+
+    The build fails without it. Any project on AGP 8 already sets it.
+  </Tab>
+</Tabs>
+
+## What comes with it
+
+<Tabs>
+  <Tab title="iOS">
+    | Included | Notes |
+    |---|---|
+    | IAB Open Measurement SDK | Kargo's partner build, bundled in the package |
+  </Tab>
+  <Tab title="Android">
+    | Included | Notes |
+    |---|---|
+    | `kotlinx-serialization-json`, `kotlinx-coroutines-android` | Resolved for you |
+    | `play-services-ads-identifier` | Reads the advertising ID; requires AndroidX |
+    | `com.iab.omid:omsdk-android-kargo` | Kargo's Open Measurement build, namespaced so it cannot collide with another SDK's copy |
+    | R8 keep rules | Shipped in the AAR. You add no ProGuard rules. |
+  </Tab>
+</Tabs>
+
+## Next
+
+Set up [platform requirements](/integrate/platform-setup), then [initialize the SDK](/integrate/initialize).

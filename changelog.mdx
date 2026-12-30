@@ -1,0 +1,17 @@
+---
+title: "Changelog"
+description: "What changed in each release of the Kargo In-App SDK."
+icon: "clock-rotate-left"
+---
+
+{/* TODO(SDK eng, Q9): write each release's notes as specific API and behavior changes, per platform, with migration steps. Do not write "bug fixes and performance improvements". Confirm the 0.2.0 date and contents per platform from the release tags. */}
+
+<Update label="0.2.0" description="iOS and Android" tags={["iOS", "Android"]}>
+  - Fullscreen interstitial on iOS and Android, billed when the ad has both rendered and been presented.
+  - IAB Open Measurement bundled (Kargo's partner build), with the SDK's close button declared as a friendly obstruction.
+  - `addFriendlyObstruction` on `KargoInterstitialAd`.
+  - Floor support: `AdUnit(floor:)`, sent as a hard floor. An invalid floor throws `invalidFloor` before any request.
+  - Kargo's no-bid reason surfaced on `noFill(reason:)`, with `isConfigurationError`.
+  - `debugLogging` trace on both platforms, and remote diagnostics on by default (`diagnosticsUrl`).
+  - Google Ad Manager and AppLovin MAX adapters for interstitials.
+</Update>

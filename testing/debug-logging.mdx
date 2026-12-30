@@ -1,0 +1,129 @@
+---
+title: "Debug logging"
+description: "Turn on the SDK's trace and read it to find where an ad stopped, without a network proxy."
+icon: "terminal"
+---
+
+The SDK is silent by default. Pass `debugLogging: true` to `initialize`, and it logs every step from initialize to billing.
+
+## Turn it on
+
+<CodeGroup>
+
+```swift iOS
+KargoAds.initialize(
+    appInfo: AppInfo(bundle: "«numeric-App-Store-ID»"),
+    debugLogging: true
+)
+```
+
+```kotlin Android
+KargoAds.initialize(
+    context = applicationContext,
+    appInfo = AppInfo(bundle = "«com.example.app»"),
+    debugLogging = true,
+)
+```
+
+</CodeGroup>
+
+## Read it
+
+<Tabs>
+  <Tab title="iOS">
+    Stream it from a connected device:
+
+    ```bash
+    log stream \
+      --predicate 'subsystem == "com.kargo.inapp" AND category == "publisher"' \
+      --level debug
+    ```
+
+    Or in **Console.app**, select the device, filter **Subsystem** = `com.kargo.inapp` and **Category** = `publisher`, then choose **Action > Include Debug Messages**. Without debug messages, only warnings and errors show.
+  </Tab>
+  <Tab title="Android">
+    ```bash
+    adb logcat -s KargoAds
+    ```
+
+    To see only the lines that need attention:
+
+    ```bash
+    adb logcat -s KargoAds:W
+    ```
+  </Tab>
+</Tabs>
+
+## Line format
+
+Each line is `level [component] event [Class.method] key=value …`. Every line about one ad carries the same `req=` ID, so you can follow one ad through a log with several loads in it.
+
+A filled, presented, and billed interstitial on Android:
+
+```text
+debug   [config]  init         [KargoAds.initialize] endpoint=krk.kargo.com/api/v1/openrtb tmax=1000 sdk=0.2.0
+debug   [request] request      [KargoAds.loadAd] req=8f3c… slot=_krOpHwiFir format=INTERSTITIAL size=320x480
+debug   [request] response     [KargoAds.loadAd] req=8f3c… status=200 bytes=2841 elapsed_ms=312
+debug   [bid]     fill         [KargoAds.parse] req=8f3c… price=4.50 burl=present
+debug   [render]  render       [KargoAdWebView.onPageFinished] req=8f3c…
+debug   [present] present      [KargoInterstitialAd.onPresented] req=8f3c… rendered=true
+debug   [revenue] bill         [ImpressionTracker.onImpression] req=8f3c…
+info    [present] dismiss      [KargoInterstitialAd.onDismissed] req=8f3c… presented=true rendered=true billed=sent
+```
+
+iOS uses the same line shape with its own event names, for example `sent` and `rendered` instead of `request` and `render`. Grep for the iOS names on iOS.
+
+| Level | Meaning |
+|---|---|
+| `debug` | A step on the way: fill, render, present, bill |
+| `info` | How an ad ended: one `dismiss` per ad, or a no-fill with Kargo's reason |
+| `warn` | Degraded, but the ad carries on, for example a stated configuration error |
+| `error` | This ad will not work |
+
+A no-fill is never an `error`.
+
+| Component | Stage |
+|---|---|
+| `config` | `initialize` |
+| `device` | The advertising identifier, and what suppressed it |
+| `request` | The bid request: built, refused, sent, answered, timed out |
+| `bid` | The auction's answer: fill, no-fill, refused response |
+| `render` | The creative: loaded, drawn, failed |
+| `present` | Shown, on screen, dismissed |
+| `revenue` | Billing and loss notices |
+| `measure` | Open Measurement |
+
+## Find where it stopped
+
+| What you see | What it means |
+|---|---|
+| No `request` line | The SDK never sent one. Look for `request-rejected`: the slot ID is malformed. |
+| `response status=204` | Kargo had no ad. The line states Kargo's reason. |
+| `bill-deferred waiting_for=presentation` | The creative loaded, but the ad was never presented. |
+| `render-failed` | Nothing drew. The ad is not billed and a loss is reported. |
+| `dismiss` at `warn` with `reason=presented-but-unbilled` | The user saw the ad and it earned nothing. Report this to Kargo. |
+| `bill` followed by `notice-failed` | The billing notice did not arrive. Report this to Kargo. |
+
+`bill` means the billing decision was made, not that it arrived. Delivery is its own line: `notice` on success, `notice-failed` otherwise.
+
+## What it never logs
+
+The advertising identifier's value (only `present` or `absent`), request or response bodies, creative markup, or URL query strings. It is safe to leave switchable in a shipped build.
+
+## Report a bug
+
+Include the SDK version and the log from app start.
+
+<CodeGroup>
+
+```swift iOS
+print("Kargo SDK \(KargoAds.sdkVersion)")
+```
+
+```kotlin Android
+Log.i("MyApp", "Kargo SDK ${KargoAds.VERSION}")
+```
+
+</CodeGroup>
+
+{/* TODO(Product, Q10): the publisher support channel. */}

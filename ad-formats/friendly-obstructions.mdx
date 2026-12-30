@@ -1,0 +1,103 @@
+---
+title: "Views over the ad"
+description: "Tell Open Measurement about views that sit over an interstitial but are part of the ad or draw nothing, and keep other SDKs' pop-ups off it."
+icon: "layer-group"
+---
+
+The SDK measures every interstitial with IAB's Open Measurement SDK. Open Measurement counts **any view over the ad as covering it**, which lowers the ad's measured viewability. If a view over the ad is part of the ad, or draws nothing (such as a transparent touch layer), declare it as a friendly obstruction.
+
+<Warning>
+Declare only views that are part of the ad or draw nothing. The measurement vendor receives every declaration with the view's class, purpose, and reason. A visible banner, chat button, or consent prompt over the ad really does cover it: hide it while the ad is on screen instead.
+</Warning>
+
+## What counts as covering the ad
+
+<Tabs>
+  <Tab title="iOS">
+    - Any visible window stacked above the ad's window, even a mostly transparent one that passes touches through. Open Measurement counts the window's whole frame.
+    - A view added to the app's window after `present(from:)`.
+    - A view controller presented over the ad.
+
+    A view added to the app's window **before** `present(from:)` ends up under the ad and does not count.
+  </Tab>
+  <Tab title="Android">
+    The interstitial is its own Activity, so only views **in that Activity's window** count: views another SDK adds to every Activity, such as a launcher button, an in-app message banner, or a transparent touch layer. Views in your own screens are underneath the ad and do not count.
+
+    Windows that take focus (a `Dialog`, a focusable popup, a permission prompt) make the ad report as not viewable while they show. You cannot declare them. Do not show them during the ad.
+  </Tab>
+</Tabs>
+
+## Declare a view
+
+Call `addFriendlyObstruction` before or after presenting.
+
+<CodeGroup>
+
+```swift iOS
+interstitial.addFriendlyObstruction(touchLayer, purpose: .notVisible, reason: "touch layer")
+```
+
+```kotlin Android
+interstitial.addFriendlyObstruction(touchLayer, FriendlyObstructionPurpose.NOT_VISIBLE, "touch layer")
+```
+
+</CodeGroup>
+
+| Purpose | iOS | Android | Use for |
+|---|---|---|---|
+| Close control | `.closeAd` | `CLOSE_AD` | A view that closes the ad |
+| Media controls | `.mediaControls` | `MEDIA_CONTROLS` | Play, pause, or volume for the ad's media |
+| Not visible | `.notVisible` | `NOT_VISIBLE` | A view that draws nothing |
+| Other | `.other` | `OTHER` | Anything else that is part of the ad |
+
+- **Reason** is optional: letters, digits, and spaces only, up to 50 characters. Anything else is dropped; the call does not fail.
+- A second call for the same view, or a call after the ad is finished, is ignored. There is no way to remove a declaration.
+- Safe to call from any thread.
+- **iOS:** a declared view excludes its whole subtree. For an SDK that draws in its own window, declare the `UIWindow` itself.
+- The SDK's own close button is declared automatically.
+
+## Declare views without an app release
+
+Kargo can list views for your app in a per-app config file that the SDK fetches at `initialize`. The SDK declares listed views exactly as listed, so agree each entry with your Kargo contact. Send, for each view:
+
+| Item | iOS | Android |
+|---|---|---|
+| App | Bundle identifier | Package name (`applicationId`) |
+| How to find it | Accessibility identifier, or exact class name | Resource ID name, or exact class name |
+| Purpose | One of the four above | One of the four above |
+| Reason | Optional | Optional |
+| App versions | Optional range of `CFBundleShortVersionString` | Optional range of `versionCode` |
+| Evidence | A view debugger screenshot with the view selected | A Layout Inspector screenshot with the view selected |
+
+{/* TODO(Ad Ops): who receives these requests, and the expected turnaround. */}
+
+<Accordion title="Finding a view's name">
+  - **iOS:** in Xcode, choose **Debug > View Debugging > Capture View Hierarchy**. It shows each view's class and accessibility identifier, including other SDKs' windows. Swift class names are module-qualified (`MyApp.ChatBubbleView`), and nested, private, or generic Swift types have mangled names, so prefer an accessibility identifier. SwiftUI's and Flutter's identifiers never reach a `UIView` and cannot be matched.
+  - **Android:** in a debug build, open Layout Inspector on `KargoInterstitialActivity` while the ad shows. Prefer the resource ID. If resource shrinking removes it, keep it in `res/raw/keep.xml`. A class name must be exact (a subclass does not match), and R8 renames classes, so keep the name with `-keepnames`.
+</Accordion>
+
+## Keep other SDKs off the ad
+
+These SDKs draw over the ad. Turn them off before presenting, and back on in `onAdClosed`.
+
+<Tabs>
+  <Tab title="iOS">
+    | SDK | While the ad shows |
+    |---|---|
+    | Firebase In-App Messaging | `InAppMessaging.inAppMessaging().messageDisplaySuppressed = true` |
+    | Braze | Return `.reenqueue` from `inAppMessage(_:displayChoiceForMessage:)` |
+    | OneSignal 5.x | `OneSignal.InAppMessages.paused = true` |
+    | Intercom | `Intercom.setLauncherVisible(false)` and `Intercom.setInAppMessagesVisible(false)` |
+    | Instabug / Luciq | `BugReporting.invocationEvents = [.none]` |
+    | CleverTap 3.10.0+ | `CleverTap.sharedInstance()?.suspendInAppNotifications()` |
+  </Tab>
+  <Tab title="Android">
+    | SDK | Keep it off `com.kargo.ads.KargoInterstitialActivity` |
+    |---|---|
+    | Firebase In-App Messaging | `FirebaseInAppMessaging.getInstance().setMessagesSuppressed(true)` while the ad shows |
+    | Braze | Pass the class in `BrazeActivityLifecycleCallbackListener(inAppMessagingRegistrationBlocklist = …)` |
+    | CleverTap | `<meta-data android:name="CLEVERTAP_INAPP_EXCLUDE" android:value="com.kargo.ads.KargoInterstitialActivity" />` |
+    | OneSignal 5.x | `OneSignal.InAppMessages.paused = true` while the ad shows |
+    | Intercom | Hide the launcher and in-app messages while the ad shows |
+  </Tab>
+</Tabs>

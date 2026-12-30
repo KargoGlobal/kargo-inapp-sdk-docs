@@ -1,0 +1,100 @@
+---
+title: "Initialize the SDK"
+description: "Call initialize once at launch with your app's details and privacy settings."
+icon: "power-off"
+---
+
+Call `initialize` once, as early in your app's launch as you can, before your first `loadAd`. It configures every request that follows.
+
+<CodeGroup>
+
+```swift iOS
+import KargoAds
+
+KargoAds.initialize(
+    appInfo: AppInfo(
+        bundle: "«numeric-App-Store-ID»",
+        name: "«App name»",
+        version: "«5.2.0»",
+        storeURL: "https://apps.apple.com/app/id«numeric-App-Store-ID»"
+    ),
+    privacy: PrivacyConfig(coppa: false),
+    timeoutMillis: 1000,
+    debugLogging: false
+)
+```
+
+```kotlin Android
+KargoAds.initialize(
+    context = applicationContext,
+    appInfo = AppInfo(
+        bundle = "«com.example.app»",
+        name = "«App name»",
+        version = "«5.2.0»",
+        storeUrl = "https://play.google.com/store/apps/details?id=«com.example.app»",
+    ),
+    privacy = PrivacyConfig(coppa = false),
+    timeoutMillis = 1000,
+    debugLogging = false,
+)
+```
+
+</CodeGroup>
+
+## Parameters
+
+<ParamField body="context" type="Context" required>
+  **Android only.** Pass the application context. The SDK is a process-wide singleton, so an Activity passed here would be kept in memory, with its whole view tree, until the next `initialize`.
+</ParamField>
+
+<ParamField body="appInfo" type="AppInfo" required>
+  Your app's identity. See [AppInfo](#appinfo).
+</ParamField>
+
+<ParamField body="privacy" type="PrivacyConfig" default="PrivacyConfig()">
+  COPPA and GPP consent. See [Consent and privacy](/privacy/consent).
+</ParamField>
+
+<ParamField body="timeoutMillis" type="Int" default="1000">
+  How long a bid request may wait, in milliseconds. Values below 100 are raised to 100. See [Timeouts](#timeouts).
+</ParamField>
+
+<ParamField body="debugLogging" type="Bool" default="false">
+  Writes the ad lifecycle to the device log. See [Debug logging](/testing/debug-logging).
+</ParamField>
+
+<ParamField body="diagnosticsUrl" type="URL? / String?" default="Kargo's log collector">
+  Where the SDK sends its warning and error records. Pass `nil` (iOS) or `null` (Android) to send nothing. See [Remote diagnostics](/testing/remote-diagnostics).
+</ParamField>
+
+<ParamField body="endpoint" type="URL / String" default="Kargo's production endpoint">
+  Leave this at its default.
+</ParamField>
+
+## AppInfo
+
+| Field | iOS | Android | Required |
+|---|---|---|---|
+| `bundle` | Your **numeric App Store ID**, for example `"329218549"` | Your **package name**, for example `"com.example.app"` | Yes |
+| `name` | App name | App name | No |
+| `version` | App version | App version | No |
+| store URL | `storeURL` | `storeUrl` | No |
+
+<Note>
+On iOS, `bundle` is the numeric App Store ID, not the bundle identifier (`com.example.app`). Buyers use it to verify your app.
+</Note>
+
+## Timeouts
+
+`timeoutMillis` limits waiting, not the whole load:
+
+- **Android** applies it to connecting and to reading the response separately, so a load on a slow link can take a small multiple of it before it throws `KargoAdsError.Network`.
+- **iOS** uses it as the request's idle timeout. A load that receives nothing for that long throws `networkTimeout`.
+
+The same value is sent to Kargo as the auction's time budget. If you see timeouts on slow networks, raise it. If Kargo is first in a waterfall, keep it low: your next demand source does not start until Kargo's load has finished.
+
+## Calling it more than once
+
+`initialize` replaces the SDK's whole configuration. Call it once. If you also use a Kargo [mediation adapter](/mediation/overview), the adapter calls `initialize` for you; do not call it yourself as well.
+
+{/* TODO(SDK eng): confirm the intended behavior when an app calls initialize directly AND uses an adapter (the example app says paths cannot share a process). */}

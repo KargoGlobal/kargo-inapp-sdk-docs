@@ -1,20 +1,53 @@
 ---
-title: "Introduction"
-description: "Welcome to your project"
+title: "Kargo In-App SDK"
+description: "Show Kargo's brand demand in your iOS and Android apps with a fullscreen interstitial, directly or through your mediation platform."
+sidebarTitle: "Overview"
+icon: "house"
 ---
 
-Write a short description of your product here. What it does, who it's for, and what they can accomplish with it.
+The Kargo In-App SDK puts Kargo demand in your app without another ad network's SDK in between. You add one library, initialize it once at launch, and present a fullscreen interstitial at the breaks in your app.
 
-<Tip>
-  Ready to make this your own? Start by editing this page. Update your `docs.json` file to customize your site. Then fill out the [Quickstart](/quickstart) page.
-</Tip>
+{/* TODO(Product): one sentence on what Kargo demand is (brand campaigns, formats) for a publisher audience. */}
 
-<Card title="Quickstart" icon="rocket" href="/quickstart">
-  This card links to the quickstart page in your project.
-</Card>
-<Card title="Components" icon="puzzle-piece" href="https://mintlify.com/docs/components">
-  Add cards, callouts, steps, tabs, and more to design and structure your pages.
-</Card>
-<Card title="Settings" icon="gear" href="https://mintlify.com/docs/organize/settings">
-  Set your site name, branding, and navigation in the `docs.json` file.
-</Card>
+## What you need
+
+- A slot ID for each placement. Kargo issues these. A slot ID looks like `_krOpHwiFir`: an underscore followed by at least ten letters or digits.
+- An iOS app targeting iOS 13 or later, or an Android app with `minSdk` 21 or later.
+- About ten lines of code.
+
+You never need an endpoint URL, an OpenRTB field list, or a Kargo deploy to go live.
+
+## Ways to integrate
+
+<Columns cols={2}>
+  <Card title="Direct" icon="code" href="/get-started/quickstart">
+    Call the SDK yourself. Load an ad, and if Kargo has nothing, call your next demand source.
+  </Card>
+  <Card title="Through mediation" icon="layer-group" href="/mediation/overview">
+    Add Kargo to Google Ad Manager or AppLovin MAX with the Kargo adapter.
+  </Card>
+</Columns>
+
+## Formats
+
+| Format | iOS | Android |
+|---|---|---|
+| Fullscreen interstitial (display) | Available | Available |
+| Inline banner | Not yet offered | Not yet offered |
+| Rewarded video | Not yet offered | Not yet offered |
+
+See [Formats roadmap](/ad-formats/roadmap) for what is coming.
+
+## Next steps
+
+<Columns cols={3}>
+  <Card title="How it works" icon="diagram-project" href="/get-started/how-it-works">
+    The ad lifecycle, from load to billing.
+  </Card>
+  <Card title="Quickstart" icon="rocket" href="/get-started/quickstart">
+    Your first ad on iOS or Android.
+  </Card>
+  <Card title="Errors" icon="triangle-exclamation" href="/testing/errors">
+    Why a load failed, and what to do.
+  </Card>
+</Columns>

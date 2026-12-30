@@ -1,0 +1,89 @@
+---
+title: "Errors"
+description: "Every error loadAd can throw, Kargo's no-bid reasons, and which ones mean your integration is wrong."
+icon: "triangle-exclamation"
+---
+
+`loadAd` throws a `KargoAdsError` when it has no ad for you. Treat any of them as "no ad from Kargo this time" and call your next demand source. But read the **Fix** column: some errors mean the integration is wrong and will fail the same way on every request.
+
+## Load errors
+
+| iOS | Android | Means | Fix |
+|---|---|---|---|
+| `noFill(reason:)` | `NoFill(reason)` | No ad. `reason` is Kargo's stated reason, or nil. | Nothing, unless `reason.isConfigurationError` is true. See [No-bid reasons](#no-bid-reasons). |
+| `notInitialized` | `NotInitialized` | `loadAd` was called before `initialize`. | Call `initialize` once at launch. |
+| `invalidSlotID(_:)` | `InvalidSlotId(slotId)` | The slot ID is not in the format Kargo issues. Refused **before** any request. | Copy the slot ID exactly as Kargo gave it. |
+| `invalidFloor(_:)` | `InvalidFloor(floor)` | The floor is negative, NaN, or infinite. Refused **before** any request. | Pass a finite CPM of 0 or more, or no floor. |
+| `networkTimeout` | `Network(reason)` | The request timed out. | Transient. Try again at the next break; raise `timeoutMillis` on slow links. |
+| `connectionFailed(_:)` | `Network(reason)` | No connection, refused, or dropped. | Transient. Try again at the next break. |
+| `network(_:)` | `Network(reason)` | Any other transport failure, such as an App Transport Security block. | Check the code in the log. |
+| `httpError(statusCode:)` | `HttpError(statusCode)` | Kargo answered with an unexpected status. | Report it. A 5xx is Kargo's. |
+| `missingMarkup` | `MissingMarkup` | A bid with no creative in it. | Report it. |
+| `invalidResponse` | `InvalidResponse` | The response could not be parsed. | Report it. On Android, in a release build only, suspect R8 configuration. |
+| `responseMismatch(expected:got:)` | `ResponseMismatch(expected, got)` | The response belongs to a different request. The SDK refuses to show it. | Report it. Should never happen in production. |
+
+<Tip>
+`notInitialized`, `invalidSlotID`, and `invalidFloor` are worth asserting on in debug builds. All three are deterministic, and the first two otherwise look like "Kargo never fills".
+</Tip>
+
+<CodeGroup>
+
+```swift iOS
+do {
+    let ad = try await KargoAds.shared.loadAd(adUnit)
+    // …
+} catch KargoAdsError.noFill(let reason) {
+    if let reason, reason.isConfigurationError {
+        assertionFailure("Kargo integration problem: \(reason)")
+    }
+    // An ordinary empty auction: move on to your next demand source.
+} catch {
+    // Any other failure: move on to your next demand source.
+}
+```
+
+```kotlin Android
+val ad = try {
+    KargoAds.loadAd(adUnit)
+} catch (e: KargoAdsError.NoFill) {
+    if (e.reason?.isConfigurationError == true) {
+        Log.e("MyApp", "Kargo integration problem: ${e.reason}")
+    }
+    return fallback()
+} catch (e: KargoAdsError) {
+    return fallback()
+}
+```
+
+</CodeGroup>
+
+## No-bid reasons
+
+When Kargo has no ad, it usually says why. `reason.code` is one of these. The names are constants on `NoBidReason` on both platforms (for example `NoBidReason.invalidAdSlot` on iOS, `NoBidReason.INVALID_AD_SLOT` on Android), and printing `reason` gives a readable description. A code not listed here still arrives with its number, so a reason Kargo adds later is never lost.
+
+| Code | iOS | Android | Configuration error | Means |
+|---|---|---|---|---|
+| 510 | `noDemand` | `NO_DEMAND` | No | No demand. The normal no-fill. |
+| 511 | `noValidBids` | `NO_VALID_BIDS` | No | Demand responded, but no bid was valid. |
+| 521 | `failedGeo` | `FAILED_GEO` | No | The user's region is not eligible for Kargo demand. |
+| 508 | `failedConsent` | `FAILED_CONSENT` | No | Consent requirements were not met. |
+| 531 | `isCoppa` | `IS_COPPA` | No | The request is child-directed. Expected when `coppa` is set. |
+| 519 | `isBot` | `IS_BOT` | No | Classified as non-human traffic. |
+| 522 | `failedHuman` | `FAILED_HUMAN` | No | Flagged as invalid traffic. |
+| 514 | `invalidAdSlot` | `INVALID_AD_SLOT` | **Yes** | The slot ID is well-formed but not set up at Kargo. Check you are using the ID Kargo issued. |
+| 520 | `unapprovedDeviceType` | `UNAPPROVED_DEVICE_TYPE` | **Yes** | The device type was not recognized. |
+| 517 | `noDeviceData` | `NO_DEVICE_DATA` | **Yes** | The request had no device data. |
+| 518 | `deviceDataFailure` | `DEVICE_DATA_FAILURE` | **Yes** | The device data could not be processed. |
+| 530 | `noOpenRTBSiteOrApp` | `NO_OPENRTB_SITE_OR_APP` | **Yes** | The request had no app information. |
+| 526 | `unmarshalOpenRTBRequest` | `UNMARSHAL_OPENRTB_REQUEST` | **Yes** | Kargo could not parse the request. |
+| 525 | `badRequest` | `BAD_REQUEST` | **Yes** | The request was rejected as malformed. |
+| 900 | — | `SDK_DISABLED` | No | **Android only.** Kargo has turned the SDK off remotely, so no request was sent. Clears on its own. |
+
+
+<Warning>
+Do not retry in a loop on any no-bid reason. A region or consent rejection holds for the user's session, and a configuration error holds until someone fixes it.
+</Warning>
+
+## Render failures
+
+Failures after a successful load arrive in `onAdFailedToRender(reason)`, not as thrown errors. The ad is already off screen and the SDK has reported the loss. See [Interstitial ads](/ad-formats/interstitial#listen-for-events).

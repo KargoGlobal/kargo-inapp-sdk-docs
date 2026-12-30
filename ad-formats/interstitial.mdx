@@ -1,0 +1,250 @@
+---
+title: "Interstitial ads"
+description: "Load, present, and clean up a fullscreen Kargo interstitial, with the full listener and a complete example."
+icon: "expand"
+---
+
+An interstitial is a fullscreen ad that covers your app until the user closes it. Show it at a natural pause: between levels, after finishing a task, or when moving between major screens. Do not show it in the middle of an action, or right after launch before the user has done anything.
+
+Before you start, [install](/integrate/install) and [initialize](/integrate/initialize) the SDK.
+
+## Load an ad
+
+Call `loadAd` with an `AdUnit` for your slot ID. It returns a loaded ad or throws. Load **ahead of the break**, not when the user reaches it.
+
+<CodeGroup>
+
+```swift iOS
+let ad = try await KargoAds.shared.loadAd(AdUnit(slotID: "«your-slot-ID»"))
+```
+
+```kotlin Android
+// loadAd is a suspend function: call it from a coroutine, such as lifecycleScope.
+val ad = KargoAds.loadAd(AdUnit(slotId = "«your-slot-ID»"))
+```
+
+</CodeGroup>
+
+### AdUnit
+
+| Parameter | iOS | Android | Default | Notes |
+|---|---|---|---|---|
+| Slot ID | `slotID` | `slotId` | required | The ID Kargo issued, copied exactly. |
+| Size | `width`, `height` | `width`, `height` | `320` × `480` | Leave at the default for interstitials. |
+| Floor | `floor` | `floor` | none | The lowest CPM, in USD, Kargo may fill at. Enforced as a hard floor. |
+
+A negative, infinite or NaN floor throws `invalidFloor` before any request is sent. A slot ID in the wrong format throws `invalidSlotID` before any request is sent.
+
+## Create the interstitial
+
+Create the `KargoInterstitialAd` as soon as `loadAd` returns. **This starts loading the creative straight away**, so the ad is ready by the time the user reaches the break. Set the listener in the same place, before the ad can fail.
+
+<CodeGroup>
+
+```swift iOS
+interstitial = KargoInterstitialAd(ad: ad)   // a property, not a local variable
+interstitial?.listener = self
+```
+
+```kotlin Android
+// An Activity, not the application context.
+interstitial = KargoInterstitialAd(activity, ad).apply { listener = myListener }
+```
+
+</CodeGroup>
+
+<Warning>
+**Hold the object in a property until you present it.** It owns the presentation and the billing state. A local variable is released at the end of the function, and the ad goes with it before it was ever shown.
+</Warning>
+
+## Present the ad
+
+<CodeGroup>
+
+```swift iOS
+interstitial?.present(from: viewController)
+```
+
+```kotlin Android
+interstitial?.show()            // presents from the context the ad was built with
+// or
+interstitial?.show(activity)    // presents from the Activity that is on screen now
+```
+
+</CodeGroup>
+
+- The SDK owns the fullscreen window and the close button. The close button appears immediately and cannot be removed by the creative.
+- **One load is one presentation.** For the next break, load a new ad.
+- **iOS:** `present(from:)` refuses a view controller that is not in a window or is already presenting something, and calls `onAdFailedToRender`.
+- **Android:** present from an `Activity`. If the ad was built with the application context, pass the current Activity to `show(activity)`. Presenting from a non-Activity context puts the ad in a task of its own, and a back press then returns the user to the launcher.
+
+## Clean up
+
+| Situation | iOS | Android |
+|---|---|---|
+| You decide not to show a loaded ad | Release it, or call `dismiss()` | **Call `destroy()`** |
+| You need to take a showing ad down | `dismiss()` | `dismiss()` |
+| The user closed it | Nothing to do | Nothing to do |
+
+When an unshown ad is released (iOS) or destroyed (Android), the SDK reports the loss to Kargo. On Android this only happens if you call `destroy()`. `destroy()` does nothing to an ad already on screen, so it is safe to call from `onStop`.
+
+Once the ad is on screen it keeps itself alive until it closes, so releasing your reference then is harmless.
+
+## Listen for events
+
+Every callback is optional and arrives on the main thread.
+
+<CodeGroup>
+
+```swift iOS
+extension GameViewController: KargoInterstitialAdDelegate {
+    func onAdRendered() {
+        // On screen and, if billable, billed. Pause your app's audio here.
+    }
+    func onAdClicked(url: String) {
+        // The destination was already opened. You cannot cancel it.
+    }
+    func onAdClosed() {
+        // Off screen for good. Resume your app and preload the next ad.
+    }
+    func onAdFailedToRender(reason: String) {
+        // This ad will not work. It is already off screen; move on.
+    }
+}
+```
+
+```kotlin Android
+val myListener = object : KargoAdListener {
+    override fun onAdRendered() {
+        // On screen and, if billable, billed. Pause your app's audio here.
+    }
+    override fun onAdClicked(url: String) {
+        // The destination was already opened. You cannot cancel it.
+    }
+    override fun onAdClosed() {
+        // Off screen for good. Resume your app and preload the next ad.
+    }
+    override fun onAdFailedToRender(reason: String) {
+        // This ad will not work. It is already off screen; move on.
+    }
+}
+```
+
+</CodeGroup>
+
+| Callback | Fires when | Not |
+|---|---|---|
+| `onAdRendered` | The creative drew **and** the ad is presented. This is the billable impression. | A viewability measurement. |
+| `onAdClicked(url)` | After the click-through was handed to the system. The ad stays on screen. | A chance to block the click. |
+| `onAdClosed` | Every way off screen: close button, back press, `dismiss()`, or the creative closing itself. | — |
+| `onAdFailedToRender(reason)` | The creative broke, or the bid could not be drawn (for example, a video bid). The SDK already reported the loss. | A load failure: `loadAd` throws those. |
+
+There is no load-failure callback. `loadAd` throws instead; see [Errors](/testing/errors).
+
+On iOS, `listener` is held weakly. If the ad fails before you set a listener, the failure is kept and delivered once when you set one.
+
+## Complete example
+
+This is the shape to copy: preload early, present at the break, clean up when the break never comes, and preload again after close.
+
+{/* TODO(SDK eng, Phase 3): replace with snippets synced from examples/ios-host and examples/android-host so CI compiles them. */}
+
+<CodeGroup>
+
+```swift iOS
+import UIKit
+import KargoAds
+
+final class GameViewController: UIViewController, KargoInterstitialAdDelegate {
+    private var interstitial: KargoInterstitialAd?
+    private let slotID = "«your-slot-ID»"
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        preload()
+    }
+
+    private func preload() {
+        Task { @MainActor in
+            do {
+                let ad = try await KargoAds.shared.loadAd(AdUnit(slotID: slotID))
+                let next = KargoInterstitialAd(ad: ad)
+                next.listener = self
+                interstitial = next
+            } catch KargoAdsError.noFill(let reason) where reason?.isConfigurationError == true {
+                assertionFailure("Kargo integration problem: \(reason!)")
+            } catch {
+                // No ad from Kargo for this break. Call your next demand source.
+            }
+        }
+    }
+
+    // Call at the natural break, for example when a level ends.
+    func levelDidEnd() {
+        guard let interstitial else { return }   // nothing loaded: carry on
+        self.interstitial = nil
+        interstitial.present(from: self)
+    }
+
+    func onAdClosed() { preload() }
+    func onAdFailedToRender(reason: String) { preload() }
+}
+```
+
+```kotlin Android
+class GameActivity : AppCompatActivity() {
+    private var interstitial: KargoInterstitialAd? = null
+    private val slotId = "«your-slot-ID»"
+
+    private val listener = object : KargoAdListener {
+        override fun onAdClosed() = preload()
+        override fun onAdFailedToRender(reason: String) = preload()
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        preload()
+    }
+
+    private fun preload() {
+        lifecycleScope.launch {
+            val ad = try {
+                KargoAds.loadAd(AdUnit(slotId = slotId))
+            } catch (e: KargoAdsError.NoFill) {
+                if (e.reason?.isConfigurationError == true) {
+                    Log.e("Game", "Kargo integration problem: ${e.reason}")
+                }
+                return@launch
+            } catch (e: KargoAdsError) {
+                return@launch   // no ad from Kargo for this break
+            }
+            interstitial = KargoInterstitialAd(this@GameActivity, ad).apply {
+                listener = this@GameActivity.listener
+            }
+        }
+    }
+
+    // Call at the natural break, for example when a level ends.
+    fun onLevelEnd() {
+        val ad = interstitial ?: return
+        interstitial = null
+        ad.show()
+    }
+
+    override fun onDestroy() {
+        interstitial?.destroy()   // reports the loss for an ad that was never shown
+        interstitial = null
+        super.onDestroy()
+    }
+}
+```
+
+</CodeGroup>
+
+<Note>
+Do not retry `loadAd` in a tight loop after a no-fill. A no-fill for one user usually holds for the session (for example, a region with no demand), and a configuration error holds until someone fixes it. Try again at the next break.
+</Note>
+
+## Test
+
+See [Test ads](/testing/test-ads) and [Debug logging](/testing/debug-logging).

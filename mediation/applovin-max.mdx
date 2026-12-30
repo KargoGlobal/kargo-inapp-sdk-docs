@@ -1,0 +1,83 @@
+---
+title: "AppLovin MAX"
+description: "Add Kargo to your AppLovin MAX waterfall as a custom SDK network."
+icon: "layer-group"
+---
+
+The Kargo adapter lets AppLovin MAX call Kargo when its waterfall reaches the Kargo custom network. Interstitials are supported on iOS and Android.
+
+{/* TODO(SDK eng, Q8): the adapter has not yet run against a live MAX account, and the Custom Parameters format is unconfirmed (MAX.Q4). Verify every value on this page before publishing. */}
+
+## How it works
+
+- MAX initializes the adapter, which starts the Kargo SDK. **Do not call `KargoAds.initialize` yourself.**
+- When the waterfall reaches Kargo, the adapter loads a bid with the ad unit's Placement ID and floor.
+- A fill is reported to MAX as loaded as soon as Kargo wins. A no-fill is reported as MAX's no-fill, so the waterfall moves on.
+- Kargo's rendered, clicked, and closed events are reported to MAX as displayed, clicked, and hidden. A render failure is reported as a failed display.
+- An ad that MAX destroys before showing it reports its loss to Kargo.
+
+## 1. Add the adapter
+
+{/* TODO(SDK eng, Q2): install lines. iOS SwiftPM product KargoAdsMAX (sdk-ios/max); Android artifact com.kargo:kargo-ads-max. */}
+
+| Platform | Package |
+|---|---|
+| iOS | `KargoAdsMAX` (Swift package) |
+| Android | `com.kargo:kargo-ads-max` |
+
+## 2. Create the custom network
+
+1. In the MAX dashboard, go to **MAX > Mediation > Manage > Networks**.
+2. Click **Click here to add a Custom Network**.
+3. Set **Network Type** to **SDK**, name it **Kargo**, and enter the adapter class names:
+
+| Field | Value |
+|---|---|
+| iOS Adapter Class Name | `KargoMediationAdapter` |
+| Android Adapter Class Name | `com.kargo.ads.max.KargoMediationAdapter` |
+
+<Warning>
+Type the class names exactly. If MAX cannot find the class, the network never fills.
+</Warning>
+
+## 3. Enable it on an ad unit
+
+1. Go to **MAX > Mediation > Manage > Ad Units** and open an interstitial ad unit.
+2. Enable the Kargo custom network and enter:
+
+| Field | Value |
+|---|---|
+| Placement ID | Your Kargo slot ID |
+| Custom Parameters | JSON, below |
+
+<CodeGroup>
+
+```json iOS
+{"appStoreId": "«123456789»", "floor": 1.25}
+```
+
+```json Android
+{"floor": 1.25}
+```
+
+</CodeGroup>
+
+| Key | Required | Notes |
+|---|---|---|
+| `floor` | Yes | A JSON number, the lowest CPM in USD. |
+| `appStoreId` | iOS, recommended | Your numeric App Store ID, digits only. It identifies your app to buyers. |
+
+A missing Placement ID or floor fails the load with MAX's invalid-configuration error. It never crashes.
+
+## Privacy
+
+- **GPP consent** is read from the IAB keys your consent tool stores on the device (`IABGPP_HDR_GppString`, `IABGPP_GppSID`).
+- **COPPA:** MAX gives adapters no child-directed signal, so the adapter sends COPPA as false. AppLovin's policy prohibits using MAX for users who are children.
+
+{/* TODO(SDK eng): MAX's own consent fields are not read yet. Update this section if that changes. */}
+
+## Check the integration
+
+Open MAX's Mediation Debugger to confirm the Kargo adapter is detected and loads.
+
+{/* TODO(SDK eng): confirm Kargo appears correctly in Mediation Debugger as a custom network; add a screenshot. */}
