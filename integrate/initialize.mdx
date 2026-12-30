@@ -52,7 +52,7 @@ class MyApplication : Application(), KargoInitializationListener {
 
 </CodeGroup>
 
-The callback arrives on the main thread. A load before initialization succeeds fails with `notInitialized`.
+On Android, put the call in your app's existing `Application` subclass. If you add a new one, register it in your manifest with `android:name` on the `<application>` element, or Android never calls its `onCreate`. The callback arrives on the main thread. A load before initialization succeeds fails with `notInitialized`.
 
 ## Your app's identity
 

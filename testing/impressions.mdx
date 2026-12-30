@@ -12,7 +12,7 @@ If you count Kargo ads in your own analytics, count on these events. Counting on
 | Fills | `load` returns an ad | A fill is not an impression. |
 | Impressions | `onAdRendered` | The ad is on screen. Kargo bills once the ad is on screen **and** its creative's ad tag has run, which is usually the same moment. |
 | Clicks | `onAdClicked` | After the destination opened. |
-| Not billed | `onAdExpired`, or `onAdFailed` | The SDK reports these to Kargo as losses. |
+| Not billed | `onAdExpired`, or `onAdFailed` before `onAdRendered` | The SDK reports these to Kargo as losses. An `onAdFailed` with `alreadyShown` after an ad rendered does not undo its impression. |
 
 ## Why the numbers differ
 
