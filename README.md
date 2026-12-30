@@ -5,7 +5,7 @@ Publisher-facing documentation for the Kargo In-App SDK (iOS and Android), built
 
 - Plan, research summary, and open questions: [PLAN.md](PLAN.md)
 - Writing rules for people and agents: [AGENTS.md](AGENTS.md)
-- Source of truth for every fact: `KargoGlobal/kargo-inapp-sdk`, branch `dev`
+- Source of truth for every fact: `KargoGlobal/kargo-inapp-sdk-mobile`, branch `main`, and the published guides in `kargo-ads-ios` / `kargo-ads-android`
 
 ## Run locally
 

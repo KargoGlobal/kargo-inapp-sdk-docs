@@ -1,21 +1,23 @@
 ---
 title: "Kargo In-App SDK"
-description: "Show Kargo's brand demand in your iOS and Android apps with a fullscreen interstitial, directly or through your mediation platform."
+description: "Show Kargo's brand demand in your iOS and Android apps with a fullscreen interstitial, directly or through Google Ad Manager."
 sidebarTitle: "Overview"
 icon: "house"
 ---
 
-The Kargo In-App SDK puts Kargo demand in your app without another ad network's SDK in between. You add one library, initialize it once at launch, and present a fullscreen interstitial at the breaks in your app.
+<Warning>
+The SDK is in beta (`0.1.0-beta`). Access is limited to approved partners. Ask your Kargo contact for access before you start.
+</Warning>
+
+The Kargo In-App SDK puts Kargo demand in your app. You add one library, initialize it once at launch, and show a fullscreen interstitial at the natural breaks in your app.
 
 {/* TODO(Product): one sentence on what Kargo demand is (brand campaigns, formats) for a publisher audience. */}
 
 ## What you need
 
-- A slot ID for each placement. Kargo issues these. A slot ID looks like `_krOpHwiFir`: an underscore followed by at least ten letters or digits.
-- An iOS app targeting iOS 13 or later, or an Android app with `minSdk` 21 or later.
-- About ten lines of code.
-
-You never need an endpoint URL, an OpenRTB field list, or a Kargo deploy to go live.
+- A slot ID for each placement and platform. Kargo issues these.
+- An iOS app targeting iOS 16 or later, or an Android app with `minSdk` 26 or later.
+- Read access to Kargo's SDK repositories on GitHub, while the SDK is in beta.
 
 ## Ways to integrate
 
@@ -23,26 +25,28 @@ You never need an endpoint URL, an OpenRTB field list, or a Kargo deploy to go l
   <Card title="Direct" icon="code" href="/get-started/quickstart">
     Call the SDK yourself. Load an ad, and if Kargo has nothing, call your next demand source.
   </Card>
-  <Card title="Through mediation" icon="layer-group" href="/mediation/overview">
-    Add Kargo to Google Ad Manager or AppLovin MAX with the Kargo adapter.
+  <Card title="Through Google Ad Manager" icon="layer-group" href="/mediation/google-ad-manager">
+    Add Kargo to your Ad Manager mediation as a custom event. The adapter does the rest.
   </Card>
 </Columns>
+
+An AppLovin MAX adapter is in development. See [Mediation](/mediation/overview) for status.
 
 ## Formats
 
 | Format | iOS | Android |
 |---|---|---|
-| Fullscreen interstitial (display) | Available | Available |
+| Fullscreen interstitial | Available | Available |
 | Inline banner | Not yet offered | Not yet offered |
 | Rewarded video | Not yet offered | Not yet offered |
 
-See [Formats roadmap](/ad-formats/roadmap) for what is coming.
+See [Formats roadmap](/ad-formats/roadmap).
 
 ## Next steps
 
 <Columns cols={3}>
   <Card title="How it works" icon="diagram-project" href="/get-started/how-it-works">
-    The ad lifecycle, from load to billing.
+    The ad lifecycle, from initialize to billing.
   </Card>
   <Card title="Quickstart" icon="rocket" href="/get-started/quickstart">
     Your first ad on iOS or Android.

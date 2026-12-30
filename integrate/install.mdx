@@ -4,104 +4,99 @@ description: "Add the Kargo In-App SDK to an iOS app with Swift Package Manager 
 icon: "download"
 ---
 
-{/* TODO(SDK eng, Q1): both artifacts are private today (GitHub Packages on Android, a private repo on iOS). Replace this page's install lines once a public distribution exists. Do not publish the site before then. */}
-
 <Warning>
-The SDK is in pre-release. Access is currently limited to approved partners. Ask your Kargo contact for access before you start.
+The SDK is in beta. Its packages are private: you need a GitHub account that Kargo has given read access to `KargoGlobal/kargo-ads-ios` or `KargoGlobal/kargo-ads-android`. Ask your Kargo contact.
 </Warning>
 
 ## Requirements
 
 | | iOS | Android |
 |---|---|---|
-| Minimum OS | iOS 13 | `minSdk` 21 |
-| Built and tested with | Swift tools 5.9 | `compileSdk` 35, AGP 8.x, JDK 17 |
-| Package manager | Swift Package Manager | Gradle |
+| Minimum OS | iOS 16 | `minSdk` 26 (Android 8.0) |
+| Package manager | Swift Package Manager | Gradle, from GitHub Packages |
+| Current version | `0.1.0-beta.2` | `0.1.0-beta.2` |
+
+## Packages
+
+Pick one package per platform.
+
+| You use | iOS product | Android artifact |
+|---|---|---|
+| Kargo directly | `KargoAds` | `com.kargo.ads:kargo-ads` |
+| Google Ad Manager | `KargoAdsGAM` (includes `KargoAds`) | `com.kargo.ads:kargo-ads-gam` (includes `kargo-ads`) |
 
 ## Add the SDK
 
 <Tabs>
   <Tab title="iOS">
-    In Xcode, choose **File > Add Package Dependencies**, and enter:
+    1. In Xcode, choose **File > Add Package Dependencies**, signed in with a GitHub account that has read access.
+    2. Enter the package URL:
 
-    ```text
-    https://github.com/KargoGlobal/kargo-inapp-sdk
-    ```
+       ```text
+       https://github.com/KargoGlobal/kargo-ads-ios.git
+       ```
 
-    Or add it to your own `Package.swift`:
-
-    ```swift Package.swift
-    .package(url: "https://github.com/KargoGlobal/kargo-inapp-sdk", from: "0.2.0")
-    ```
+    3. Set **Dependency Rule** to **Exact Version** and enter `0.1.0-beta.2`.
+    4. Add **KargoAds** (or **KargoAdsGAM**) to your app target.
 
     Then import it where you use it:
 
     ```swift
     import KargoAds
     ```
-
-    {/* TODO(SDK eng, Q1): v0.2.0 predates the GAM adapter. Confirm the next tag before publishing. CocoaPods: decide whether to support it at GA. */}
-
-    **Open Measurement is included.** The package bundles IAB's Open Measurement SDK (`OMSDK_Kargo.xcframework`). You do not add it separately, and it needs no permission or `Info.plist` key.
   </Tab>
   <Tab title="Android">
-    Add Kargo's repository in `settings.gradle.kts`:
+    **1. Add your GitHub credentials** to `~/.gradle/gradle.properties`, outside your project. Use a [classic token](https://github.com/settings/tokens/new?scopes=read:packages) with the `read:packages` scope, and authorize KargoGlobal SSO if GitHub asks.
+
+    ```properties ~/.gradle/gradle.properties
+    gpr.user=«your-GitHub-username»
+    gpr.key=«your-token»
+    ```
+
+    Never commit these to your project.
+
+    **2. Add Kargo's repository** inside `dependencyResolutionManagement.repositories` in `settings.gradle.kts`, next to `google()` and `mavenCentral()`:
 
     ```kotlin settings.gradle.kts
-    dependencyResolutionManagement {
-        repositories {
-            google()
-            mavenCentral()
+    exclusiveContent {
+        forRepository {
             maven {
-                url = uri("https://maven.pkg.github.com/KargoGlobal/kargo-inapp-sdk")
+                url = uri("https://maven.pkg.github.com/kargoglobal/kargo-ads-android")
                 credentials {
-                    // A GitHub token with read:packages, from ~/.gradle/gradle.properties.
-                    // Never commit it.
-                    username = providers.gradleProperty("kargoGprUser").get()
-                    password = providers.gradleProperty("kargoGprToken").get()
+                    username = providers.gradleProperty("gpr.user").get()
+                    password = providers.gradleProperty("gpr.key").get()
                 }
             }
+        }
+        filter {
+            includeModule("com.kargo.ads", "kargo-ads")
+            includeModule("com.kargo.ads", "kargo-ads-gam")
+            includeModule("com.iab.omid", "omsdk-android-kargo")
         }
     }
     ```
 
-    Then add the dependency:
+    **3. Add the dependency** to your app's `build.gradle.kts`:
 
     ```kotlin build.gradle.kts
     dependencies {
-        implementation("com.kargo:kargo-ads:0.2.0")
+        implementation("com.kargo.ads:kargo-ads:0.1.0-beta.2")
+        // or, for Google Ad Manager:
+        // implementation("com.kargo.ads:kargo-ads-gam:0.1.0-beta.2")
     }
     ```
-
-    {/* TODO(SDK eng, Q1): confirm the latest published version. publisher-integration.md says 0.1.0 is published; gradle.properties on dev says 0.2.0. */}
-
-    Your `gradle.properties` must set:
-
-    ```properties gradle.properties
-    android.useAndroidX=true
-    ```
-
-    The build fails without it. Any project on AGP 8 already sets it.
   </Tab>
 </Tabs>
 
 ## What comes with it
 
-<Tabs>
-  <Tab title="iOS">
-    | Included | Notes |
-    |---|---|
-    | IAB Open Measurement SDK | Kargo's partner build, bundled in the package |
-  </Tab>
-  <Tab title="Android">
-    | Included | Notes |
-    |---|---|
-    | `kotlinx-serialization-json`, `kotlinx-coroutines-android` | Resolved for you |
-    | `play-services-ads-identifier` | Reads the advertising ID; requires AndroidX |
-    | `com.iab.omid:omsdk-android-kargo` | Kargo's Open Measurement build, namespaced so it cannot collide with another SDK's copy |
-    | R8 keep rules | Shipped in the AAR. You add no ProGuard rules. |
-  </Tab>
-</Tabs>
+| Included | iOS | Android |
+|---|---|---|
+| IAB Open Measurement SDK, Kargo's partner build | `OMSDK_Kargo`, bundled in the package | `com.iab.omid:omsdk-android-kargo`, resolved from the same repository |
+| Advertising ID library | — | `play-services-ads-identifier` |
+| Minification rules | — | Shipped in the AAR. You add no R8 or ProGuard rules. |
+
+You do not add the Open Measurement SDK yourself.
 
 ## Next
 

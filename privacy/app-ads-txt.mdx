@@ -1,6 +1,6 @@
 ---
 title: "app-ads.txt"
-description: "Authorize Kargo to sell your app inventory by adding Kargo's lines to your app-ads.txt file."
+description: "Authorize Kargo to sell your app inventory by adding Kargo's line to your app-ads.txt file."
 icon: "file-lines"
 ---
 
@@ -10,16 +10,18 @@ icon: "file-lines"
 
 1. **Add your developer website** to your App Store and Google Play listings. Use one root domain for all your apps.
 2. **Create `app-ads.txt`** at the root of that domain, so it is reachable at `https://«your-domain»/app-ads.txt`.
-3. **Add Kargo's lines** (below) exactly as given.
+3. **Add Kargo's line** (below) exactly as given.
 4. **Serve it as plain text** in UTF-8.
 
-## Kargo's lines
+## Kargo's line
 
-{/* TODO(Ad Ops / Supply, Q7): the exact Kargo line(s) and where a publisher finds their seller ID. Do not guess these. */}
+Add one line, with the seller ID your Kargo contact gives you:
 
 ```text app-ads.txt
-«Kargo line from your Kargo contact»
+kargo.com, «your-Kargo-seller-ID», DIRECT, 98ccdd9948ed08da
 ```
+
+`98ccdd9948ed08da` is Kargo's TAG ID. It is the same for every Kargo seller.
 
 ## Check it
 

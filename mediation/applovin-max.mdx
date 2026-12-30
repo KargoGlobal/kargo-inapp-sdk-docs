@@ -1,83 +1,29 @@
 ---
 title: "AppLovin MAX"
-description: "Add Kargo to your AppLovin MAX waterfall as a custom SDK network."
+description: "Status of the Kargo adapter for AppLovin MAX."
 icon: "layer-group"
 ---
 
-The Kargo adapter lets AppLovin MAX call Kargo when its waterfall reaches the Kargo custom network. Interstitials are supported on iOS and Android.
-
-{/* TODO(SDK eng, Q8): the adapter has not yet run against a live MAX account, and the Custom Parameters format is unconfirmed (MAX.Q4). Verify every value on this page before publishing. */}
-
-## How it works
-
-- MAX initializes the adapter, which starts the Kargo SDK. **Do not call `KargoAds.initialize` yourself.**
-- When the waterfall reaches Kargo, the adapter loads a bid with the ad unit's Placement ID and floor.
-- A fill is reported to MAX as loaded as soon as Kargo wins. A no-fill is reported as MAX's no-fill, so the waterfall moves on.
-- Kargo's rendered, clicked, and closed events are reported to MAX as displayed, clicked, and hidden. A render failure is reported as a failed display.
-- An ad that MAX destroys before showing it reports its loss to Kargo.
-
-## 1. Add the adapter
-
-{/* TODO(SDK eng, Q2): install lines. iOS SwiftPM product KargoAdsMAX (sdk-ios/max); Android artifact com.kargo:kargo-ads-max. */}
-
-| Platform | Package |
-|---|---|
-| iOS | `KargoAdsMAX` (Swift package) |
-| Android | `com.kargo:kargo-ads-max` |
-
-## 2. Create the custom network
-
-1. In the MAX dashboard, go to **MAX > Mediation > Manage > Networks**.
-2. Click **Click here to add a Custom Network**.
-3. Set **Network Type** to **SDK**, name it **Kargo**, and enter the adapter class names:
-
-| Field | Value |
-|---|---|
-| iOS Adapter Class Name | `KargoMediationAdapter` |
-| Android Adapter Class Name | `com.kargo.ads.max.KargoMediationAdapter` |
-
 <Warning>
-Type the class names exactly. If MAX cannot find the class, the network never fills.
+The AppLovin MAX adapter is **in development** and not yet available. The steps below describe how it will work, so you can plan. Class names and parameters are not final.
 </Warning>
 
-## 3. Enable it on an ad unit
+## How it will work
 
-1. Go to **MAX > Mediation > Manage > Ad Units** and open an interstitial ad unit.
-2. Enable the Kargo custom network and enter:
+Kargo will plug into MAX as a **custom SDK network**, the way MAX supports networks that it has not built in:
 
-| Field | Value |
-|---|---|
-| Placement ID | Your Kargo slot ID |
-| Custom Parameters | JSON, below |
+1. Add the Kargo MAX adapter package to your app alongside the Kargo SDK.
+2. In the MAX dashboard, go to **MAX > Mediation > Manage > Networks**, add a custom network with **Network Type** set to **SDK**, and enter Kargo's adapter class names.
+3. Enable the Kargo network on an interstitial ad unit, and enter your Kargo slot ID in MAX's **Placement ID** field.
 
-<CodeGroup>
+The adapter will initialize the Kargo SDK for you, so you will not call Kargo's `initialize` yourself.
 
-```json iOS
-{"appStoreId": "«123456789»", "floor": 1.25}
-```
+## Pricing in MAX
 
-```json Android
-{"floor": 1.25}
-```
+A custom SDK network sits in your MAX waterfall at the CPM you set for it in the dashboard. It does not bid in MAX's real-time auction.
 
-</CodeGroup>
+{/* TODO(SDK eng, Q8): final package names, adapter class names, and custom parameters once the adapter ships. */}
 
-| Key | Required | Notes |
-|---|---|---|
-| `floor` | Yes | A JSON number, the lowest CPM in USD. |
-| `appStoreId` | iOS, recommended | Your numeric App Store ID, digits only. It identifies your app to buyers. |
+## Until then
 
-A missing Placement ID or floor fails the load with MAX's invalid-configuration error. It never crashes.
-
-## Privacy
-
-- **GPP consent** is read from the IAB keys your consent tool stores on the device (`IABGPP_HDR_GppString`, `IABGPP_GppSID`).
-- **COPPA:** MAX gives adapters no child-directed signal, so the adapter sends COPPA as false. AppLovin's policy prohibits using MAX for users who are children.
-
-{/* TODO(SDK eng): MAX's own consent fields are not read yet. Update this section if that changes. */}
-
-## Check the integration
-
-Open MAX's Mediation Debugger to confirm the Kargo adapter is detected and loads.
-
-{/* TODO(SDK eng): confirm Kargo appears correctly in Mediation Debugger as a custom network; add a screenshot. */}
+Use the [direct integration](/get-started/quickstart), calling Kargo before or after MAX, or the [Google Ad Manager adapter](/mediation/google-ad-manager). Ask your Kargo contact for the MAX adapter timeline.

@@ -12,7 +12,7 @@
 - Publisher-facing docs for the Kargo In-App SDK (iOS + Android), built on [Mintlify](https://mintlify.com)
 - Pages are MDX files with YAML frontmatter; configuration lives in `docs.json`
 - The plan, competitive research summary, and open questions are in `PLAN.md` (not published)
-- Source of truth for every fact: `KargoGlobal/kargo-inapp-sdk`, branch `dev` — the public API and `docs/publisher-integration.md`
+- Source of truth for every fact: `KargoGlobal/kargo-inapp-sdk-mobile`, branch `main` — the public API (`sdk-android/api/kargo-ads.api`, `sdk-ios/Sources` public headers, the GAM adapters) — and the published integration guides in `KargoGlobal/kargo-ads-ios` and `KargoGlobal/kargo-ads-android`. The older `kargo-inapp-sdk` repo is superseded; do not document it.
 
 ## Terminology
 
@@ -22,7 +22,7 @@
 
 ## Content rules
 
-- Document only public API on `dev`. Never `internal`, `@_spi(KargoTesting)`, `devLogging` internals, `KargoAdView`, or `AdFormat`.
+- Document only public API. On Android that is exactly what `kargo-ads.api` lists, minus members marked `@RestrictTo`. Never document internal classes.
 - No Kraken, KM, OpenRTB internals, ticket numbers, or staging slot IDs on publisher pages.
 - One page per concept, with `<CodeGroup>` (titles `iOS` and `Android`) or `<Tabs>` for platform differences. Never duplicate a page per platform.
 - Placeholders in guillemets inside code: `"«your-slot-ID»"`. Never `<...>` in prose.

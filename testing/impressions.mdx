@@ -6,19 +6,19 @@ icon: "scale-balanced"
 
 If you count Kargo ads in your own analytics, count on these events. Counting on anything else is the most common reason a publisher's numbers and Kargo's disagree.
 
-| You want to count | iOS | Android | Notes |
-|---|---|---|---|
-| Requests | Each `loadAd` call | Each `loadAd` call | |
-| Fills | `loadAd` returns an ad | `loadAd` returns an ad | A fill is not an impression. |
-| Impressions | `onAdRendered` | `onAdRendered` | Fires once, when the ad has both rendered and been presented. This is when Kargo bills. |
-| Clicks | `onAdClicked` | `onAdClicked` | After the destination opened. |
-| Losses | An unshown ad is released | An unshown ad is `destroy()`ed | Not billed. Reported to Kargo as a loss. |
+| You want to count | Event | Notes |
+|---|---|---|
+| Requests | Each `load` call | |
+| Fills | `load` returns an ad | A fill is not an impression. |
+| Impressions | `onAdRendered` | The ad is on screen. Kargo bills once the ad is on screen **and** its creative's ad tag has run, which is usually the same moment. |
+| Clicks | `onAdClicked` | After the destination opened. |
+| Not billed | `onAdExpired`, or `onAdFailed` | The SDK reports these to Kargo as losses. |
 
 ## Why the numbers differ
 
-- **Fills counted as impressions.** A loaded ad that is never presented is not an impression.
-- **Unshown ads on Android.** An Android ad dropped without `destroy()` reports nothing to Kargo, so Kargo sees neither an impression nor a loss.
-- **Render failures.** `onAdFailedToRender` means the ad was not billed.
+- **Fills counted as impressions.** A loaded ad that is never shown is not an impression.
+- **Expired ads.** An ad loaded long before the break can expire. Load closer to the break.
+- **Render failures.** `onAdFailed` with `renderFailed` means the ad was not billed.
 - **Timezones and dates.** {/* TODO(Ad Ops): the timezone Kargo reports in. */}
 
 {/* TODO(Ad Ops): how a publisher sees their reporting (dashboard, report email, API) and the expected tolerance between their counts and Kargo's. */}

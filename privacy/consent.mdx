@@ -1,53 +1,65 @@
 ---
 title: "Consent and privacy settings"
-description: "Pass COPPA and GPP consent to the SDK, and what the SDK does with identifiers."
+description: "How the SDK picks up consent from your consent tool, how to set COPPA, GPP, and TCF yourself, and what it does with identifiers."
 icon: "shield"
 ---
 
-You declare your app's privacy state once, in `initialize`, with `PrivacyConfig`.
+## From your consent tool, automatically
+
+If your app uses an IAB-compliant consent management platform (CMP), you do not need to pass consent to the SDK. On every load, the SDK reads the values your CMP stores on the device:
+
+| Signal | Key read |
+|---|---|
+| GPP string | `IABGPP_HDR_GppString` |
+| GPP section IDs | `IABGPP_GppSID` |
+| GDPR applies | `IABTCF_gdprApplies` |
+| TCF consent string | `IABTCF_TCString` |
+
+On iOS these are read from `UserDefaults.standard`. On Android, from the default `SharedPreferences`.
+
+## Set it yourself
+
+To set privacy explicitly, build a `PrivacyConfig` and pass it to `setPrivacySettings`. It applies to every load after the call.
 
 <CodeGroup>
 
 ```swift iOS
-KargoAds.initialize(
-    appInfo: AppInfo(bundle: "«numeric-App-Store-ID»"),
-    privacy: PrivacyConfig(
-        coppa: false,
-        gppString: "«GPP string from your CMP»",
-        gppSectionIDs: [«7»]
-    )
-)
+let privacy = PrivacyConfig.Builder()
+    .setCoppa(false)
+    .setGppString("«GPP string from your CMP»")
+    .setGppSectionIDs([«7»])
+    .build()
+
+KargoSDK.setPrivacySettings(privacy)
 ```
 
 ```kotlin Android
-KargoAds.initialize(
-    context = applicationContext,
-    appInfo = AppInfo(bundle = "«com.example.app»"),
-    privacy = PrivacyConfig(
-        coppa = false,
-        gppString = "«GPP string from your CMP»",
-        gppSectionIds = listOf(«7»),
-    ),
-)
+val privacy = PrivacyConfig.Builder()
+    .setCoppa(false)
+    .setGppString("«GPP string from your CMP»")
+    .setGppSectionIds(listOf(«7»))
+    .build()
+
+KargoAds.setPrivacySettings(privacy)
 ```
 
 </CodeGroup>
 
-| Field | iOS | Android | Default | Effect |
-|---|---|---|---|---|
-| COPPA | `coppa` | `coppa` | `false` | `true` marks every request child-directed. The advertising identifier is never sent. |
-| GPP string | `gppString` | `gppString` | none | The IAB Global Privacy Platform consent string from your consent tool. |
-| GPP sections | `gppSectionIDs` | `gppSectionIds` | none | The GPP section IDs that apply to the string. |
+| Setter | Effect |
+|---|---|
+| `setCoppa` | `true` marks every request child-directed, and the advertising identifier is never sent. |
+| `setGppString`, `setGppSectionIDs` (iOS) / `setGppSectionIds` (Android) | The IAB Global Privacy Platform string and its section IDs. |
+| `setGdprApplies`, `setTcString` | Whether GDPR applies, and the IAB TCF consent string. |
 
-{/* TODO(SDK eng + Legal): confirm whether the direct SDK reads IAB TCF/GPP keys from device storage automatically (the adapters do), or only uses PrivacyConfig. State GDPR/TCF support explicitly. */}
+Setting either GPP value replaces both stored GPP values. Setting either TCF value replaces both stored TCF values. Pass `nil` (iOS) or `null` (Android) to `setPrivacySettings` to go back to reading your CMP's stored values.
 
 ## Rules the SDK applies
 
 - **No prompts.** The SDK never shows a consent or tracking prompt. Your app owns that experience.
-- **The identifier is suppressed** when COPPA is set, when the user has limited ad tracking, or when the identifier is all zeros. This happens at the one place the identifier enters a request, on both platforms.
+- **The advertising identifier is not sent** when the request is child-directed, when the user has limited ad tracking or not granted tracking permission, or when the identifier is all zeros.
 - **iOS:** the IDFA is only available after the user grants tracking permission. See [Platform setup](/integrate/platform-setup).
 - **Android:** you can remove the advertising ID permission entirely. See [Platform setup](/integrate/platform-setup).
 
-## Through a mediation adapter
+## Through Google Ad Manager
 
-When Kargo runs inside Google Ad Manager or AppLovin MAX, the adapter sets privacy for you. See each adapter's Privacy section: [Google Ad Manager](/mediation/google-ad-manager#privacy), [AppLovin MAX](/mediation/applovin-max#privacy).
+The adapter also passes on Google's child-directed and under-age settings. See [Google Ad Manager](/mediation/google-ad-manager#privacy).
